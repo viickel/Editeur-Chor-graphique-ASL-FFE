@@ -1,7 +1,9 @@
+# Éditeur Chorégraphique ASL-FFE
 ## Guide d'installation macOS — Version simple
 
-> Ce guide est rédigé pour des utilisateurs sans connaissance en informatique dans le cas ou l'executable ne serais pas fonctionnel.
+> Ce guide est rédigé pour des utilisateurs sans connaissance en informatique.
 > Suivez les étapes dans l'ordre, sans en sauter aucune.
+> Durée totale : environ 15 minutes.
 
 ---
 
@@ -9,6 +11,8 @@
 
 - Un Mac sous macOS 11 (Big Sur) ou plus récent
 - Une connexion internet
+- Environ 500 Mo d'espace disponible sur le disque
+
 ---
 
 ## ÉTAPE 1 — Télécharger Python
@@ -238,3 +242,8 @@ Si le problème persiste après avoir suivi ce guide,
 signalez-le sur la page GitHub du projet en indiquant :
 - La version de votre macOS (Menu Apple → À propos de ce Mac)
 - Le message d'erreur exact affiché dans le Terminal
+
+
+---
+
+*Éditeur Chorégraphique ASL-FFE — Guide macOS | ASL-FFE Escrime Artistique*
