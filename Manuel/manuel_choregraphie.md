@@ -22,41 +22,187 @@
 
 ## 1. Présentation
 
-L'**Éditeur Chorégraphique ASL-FFE** est un logiciel destiné aux clubs des sabre laser ASL-FFE mais il peut etre adapter pour l'escrime artistique. Il permet de :
+L'**Éditeur Chorégraphique ASL-FFE** est un logiciel destiné aux clubs de sabre laser ASL-FFE,
+mais il peut être adapté pour l'escrime artistique. Il permet de :
 
-- Rédiger et structurer des chorégraphies d'escrime (Kata, Duel, Bataille, Ensemble)
+- Rédiger et structurer des chorégraphies (Kata, Duel, Bataille, Ensemble)
 - Décrire précisément les mouvements de chaque combattant action par action
 - Sauvegarder les chorégraphies dans un fichier XML portable (format `.chore`)
 - Exporter la chorégraphie complète en PDF pour la soumettre aux juges ou l'imprimer
 
-Le logiciel fonctionne sur **Windows, macOS et Linux** sans aucune installation supplémentaire (version compilée).
+Le logiciel fonctionne sur **Windows, macOS et Linux**.
 
 ---
 
 ## 2. Installation et lancement
 
-### Version compilée (recommandée)
+### Télécharger la bonne version
 
-Double-cliquer sur l'exécutable correspondant à votre système :
+Trois archives sont disponibles en téléchargement selon votre système d'exploitation :
 
-| Système | Fichier |
-|---|---|
-| Windows | `EditeurChoreASL.exe` |
-| macOS | `EditeurChoreASL` |
-| Linux | `main.py` |
+| Système | Archive à télécharger | Mode de fonctionnement |
+|---|---|---|
+| Windows | `EditeurChore-Windows.zip` | Exécutable autonome, rien à installer |
+| macOS | `EditeurChore-macOS.zip` | Script + Python à installer |
+| Linux | `EditeurChore-Linux.zip` | Script + Python à installer |
 
-> **Note Windows :** Au premier lancement, Windows Defender peut afficher un avertissement. Cliquer sur **"Informations complémentaires"** puis **"Exécuter quand même"**.
+---
 
-> **Note macOS :** Au premier lancement, macOS peut bloquer l'application. Faire un **clic droit → Ouvrir** pour autoriser l'exécution.
+### 🪟 Installation Windows
 
-> **Note Linux :** Pas d'executable pour le moment il faut installer pyton et ces dépendance pour executer le logiciel
+La version Windows est un exécutable autonome. Python n'est pas nécessaire.
 
-### Version source (Python)
+1. Téléchargez `EditeurChore-Windows.zip`
+2. Décompressez l'archive dans le dossier de votre choix (Documents, Bureau…)
+3. Ouvrez le dossier extrait et double-cliquez sur **`EditeurChore.exe`**
 
-```bash
-pip install -r requirements.txt
-python main.py
+> **Note :** Au premier lancement, Windows Defender peut afficher un avertissement.
+> Cliquez sur **"Informations complémentaires"** puis **"Exécuter quand même"**.
+> Ce message apparaît car le logiciel n'est pas signé avec un certificat commercial,
+> il est sans danger.
+
+---
+
+### 🍎 Installation macOS
+
+La version macOS fonctionne via Python. Un script d'installation automatise toutes les étapes.
+
+#### Prérequis — Installer Python
+
+**1.** Ouvrez votre navigateur et rendez-vous sur :
 ```
+https://www.python.org/downloads/macos/
+```
+
+**2.** Cliquez sur le gros bouton **"Download Python 3.x.x"** et lancez l'installation.
+Cliquez sur **Continuer** à chaque étape, puis **Installer**.
+
+**3.** À la fin de l'installation, une fenêtre de dossier s'ouvre automatiquement.
+Double-cliquez sur **`Install Certificates.command`** et attendez qu'il se termine.
+
+> ⚠️ Cette dernière étape est obligatoire. Sans elle, le script d'installation
+> échouera lors du téléchargement des dépendances.
+
+#### Installation du logiciel
+
+**1.** Téléchargez `EditeurChore-macOS.zip` et décompressez-le dans vos **Documents**.
+
+Le dossier extrait contient :
+```
+📁 EditeurChore-macOS/
+├── installer_macos.sh              ← script d'installation
+└── Editeur-Chor-graphique-ASL-FFE/
+    └── choregraphie_editor/
+        └── main.py
+```
+
+**2.** Ouvrez le **Terminal** (`Cmd + Espace` → tapez **Terminal** → Entrée).
+
+**3.** Rendez le script exécutable en tapant cette commande, puis appuyez sur Entrée :
+```bash
+chmod +x ~/Documents/EditeurChore-macOS/installer_macos.sh
+```
+> 💡 Astuce : tapez `chmod +x ` puis glissez le fichier `installer_macos.sh`
+> depuis le Finder directement dans le Terminal. Le chemin s'insère automatiquement.
+
+**4.** Lancez le script d'installation :
+```bash
+~/Documents/EditeurChore-macOS/installer_macos.sh
+```
+
+**5.** Le script effectue automatiquement les opérations suivantes :
+- Vérifie que Python 3.10+ est disponible
+- Crée un environnement virtuel `venv/` dans le dossier du projet
+- Installe les dépendances PyQt6 et ReportLab
+- Crée un fichier **`Lancer_Editeur.command`** double-cliquable
+- Crée un raccourci sur le Bureau
+
+#### Lancer le logiciel
+
+Après l'installation, deux méthodes sont disponibles :
+
+- **Double-cliquez** sur `Lancer_Editeur.command` dans le dossier ou sur le Bureau
+- **Ou** depuis le Terminal : `~/Documents/EditeurChore-macOS/lancer_chore.sh`
+
+> **Premier lancement :** macOS peut afficher "impossible d'ouvrir car le développeur
+> ne peut pas être identifié". Faites un **clic droit → Ouvrir → Ouvrir quand même**.
+> Vous n'aurez à faire cela qu'**une seule fois**, macOS mémorise l'autorisation.
+
+---
+
+### 🐧 Installation Linux
+
+La version Linux fonctionne via Python. Le script d'installation détecte automatiquement
+votre distribution et installe Python si nécessaire.
+
+**Distributions compatibles :** Ubuntu, Debian, Linux Mint, Fedora, RHEL, Arch Linux,
+Manjaro, openSUSE, NixOS et toute distribution utilisant `apt`, `dnf`, `pacman` ou `zypper`.
+
+#### Installation du logiciel
+
+**1.** Téléchargez `EditeurChore-Linux.zip` et décompressez-le dans vos **Documents**
+(ou à l'emplacement de votre choix, y compris une clé USB).
+
+Le dossier extrait contient :
+```
+📁 EditeurChore-Linux/
+├── installer_linux.sh              ← script d'installation
+└── Editeur-Chor-graphique-ASL-FFE/
+    └── choregraphie_editor/
+        └── main.py
+```
+
+**2.** Ouvrez un Terminal dans le dossier extrait.
+Sur la plupart des environnements de bureau : clic droit dans le dossier → **Ouvrir un terminal ici**.
+
+**3.** Rendez le script exécutable et lancez-le :
+```bash
+chmod +x installer_linux.sh
+./installer_linux.sh
+```
+
+> Sur Ubuntu/Debian, le mot de passe administrateur (`sudo`) peut être demandé
+> si Python n'est pas encore installé sur le système.
+
+**4.** Le script effectue automatiquement les opérations suivantes :
+- Détecte votre distribution et installe Python 3.10+ si nécessaire
+- Crée un environnement virtuel `venv/` dans le dossier du projet
+- Installe les dépendances PyQt6 et ReportLab
+- Crée le script de lancement `lancer_chore.sh`
+- Ajoute une entrée dans le **menu d'application** (Éducation/Sports)
+- Crée un raccourci sur le Bureau
+
+#### Lancer le logiciel
+
+Après l'installation, trois méthodes sont disponibles :
+
+- **Double-cliquez** sur l'icône créée sur le Bureau
+- **Ou** via le menu d'application de votre bureau (GNOME, KDE, XFCE, Cinnamon…)
+- **Ou** depuis le Terminal : `./lancer_chore.sh`
+
+#### Note NixOS
+
+Sur NixOS, le script d'installation standard ne fonctionnera pas car `pip` est
+restreint par défaut. Utilisez plutôt le fichier `default.nix` fourni séparément
+pour intégrer le logiciel dans votre configuration NixOS ou Home Manager.
+
+---
+
+### Mettre à jour le logiciel
+
+Pour mettre à jour vers une nouvelle version :
+
+**1.** Téléchargez la nouvelle archive pour votre système.
+
+**2.** Remplacez uniquement le dossier `Editeur-Chor-graphique-ASL-FFE/`
+par le nouveau. Le dossier `venv/` et les scripts de lancement sont conservés
+et continuent de fonctionner sans réinstallation.
+
+**3.** Sur Windows, remplacez simplement le contenu du dossier par la nouvelle version.
+
+> 💡 Vos fichiers `.chore` (chorégraphies sauvegardées) ne sont jamais stockés
+> dans le dossier du logiciel. Ils se trouvent à l'endroit où vous les avez enregistrés
+> et ne seront jamais écrasés lors d'une mise à jour.
 
 ---
 
@@ -66,7 +212,7 @@ python main.py
 
 ![Interface](./Images/Interface_principale.png)
 
-> L'interface s'adapte aussi en mode sombre
+> L'interface s'adapte également en mode sombre selon les préférences système.
 
 ### Zones de l'interface
 
@@ -87,18 +233,19 @@ python main.py
 2. Remplir les informations générales :
    - **Titre** : nom de la chorégraphie
    - **Club** : nom du club présentant la chorégraphie
-   - **Durée** : durée totale au format `03m:45s` par défaut mais peut etre ecrit `250s` 
+   - **Durée** : durée totale au format `03m:45s` par défaut, mais peut aussi être écrit `250s`
    - **Durée d'opposition** : durée de la phase d'opposition au même format
-   - **Intrigue** : texte libre décrivant le scénario mais aussi les musique utilisé et tout autre information complémentaire qu'il faut transmetre.
+   - **Intrigue** : texte libre décrivant le scénario, les musiques utilisées
+     et toute information complémentaire à transmettre
 3. Ajouter les combattants (voir section 5)
 4. La **catégorie** est calculée automatiquement selon le nombre de combattants :
 
 | Nombre de combattants | Catégorie |
 |---|---|
-| 1 | Kata `Fonction créer avant la mise à jours du reglement 2025-2026`|
+| 1 | Kata *(fonction créée avant la mise à jour du règlement 2025-2026)* |
 | 2 | Duel |
 | 3 et plus | Bataille |
-| 3 et plus + case `Mouvement d'ensemble` coché | Ensemble |
+| 3 et plus + case `Mouvement d'ensemble` cochée | Ensemble |
 
 ---
 
@@ -124,7 +271,9 @@ Cliquer sur **Éditer les combattants** pour ouvrir le gestionnaire.
 1. Sélectionner le combattant dans la liste
 2. Cliquer sur **Supprimer** et confirmer
 
-> **Attention :** Supprimer un combattant ne supprime pas les mouvements qui lui sont associés dans les actions existantes. Il est recommandé de supprimer les combattants avant de saisir les actions.
+> **Attention :** Supprimer un combattant ne supprime pas les mouvements qui lui sont
+> associés dans les actions existantes. Il est recommandé de supprimer les combattants
+> avant de saisir les actions.
 
 Cliquer sur **Valider et fermer** pour appliquer les modifications.
 
@@ -141,7 +290,7 @@ Le fonctionnement est identique à celui des combattants. Les champs disponibles
 | Nom | Oui | Nom de famille |
 | Prénom | Oui | Prénom |
 | Licence | Non | Numéro de licence FFE |
-| Rôle | Non | Fonction dans la chorégraphie (ex : Assistant, Figurant) le texte est libre dans le cas ou la fédération ajouterais de nouveu roles |
+| Rôle | Non | Fonction dans la chorégraphie (ex : Assistant, Figurant). Le texte est libre dans le cas où la fédération ajouterait de nouveaux rôles |
 
 ---
 
@@ -166,7 +315,8 @@ Chorégraphie
 
 ## 8. Les phrases d'armes
 
-Une **phrase d'armes** est une section de la chorégraphie regroupant une séquence d'actions cohérentes (une attaque, une riposte, un désarmement…).
+Une **phrase d'armes** est une section de la chorégraphie regroupant une séquence
+d'actions cohérentes (une attaque, une riposte, un désarmement…).
 
 ### Ajouter une phrase
 
@@ -175,7 +325,8 @@ Une **phrase d'armes** est une section de la chorégraphie regroupant une séque
 
 ### Réordonner les phrases
 
-Sélectionner une phrase et utiliser les boutons **▲ Monter** / **▼ Descendre**. Les numéros sont recalculés automatiquement.
+Sélectionner une phrase et utiliser les boutons **▲ Monter** / **▼ Descendre**.
+Les numéros sont recalculés automatiquement.
 
 ### Modifier la description
 
@@ -191,36 +342,42 @@ Sélectionner la phrase puis cliquer sur **Éditer les Actions →**.
 
 ## 9. Les actions et mouvements
 
-Une **action** représente un instant T de la chorégraphie où tous les combattants effectuent leurs mouvements simultanément.
+Une **action** représente un instant T de la chorégraphie où tous les combattants
+effectuent leurs mouvements simultanément.
 
 ### Structure du tableau des actions
 
-Le tableau affiche une ligne par action et un groupe de colonnes par combattant :
+Le tableau affiche une ligne par action et un groupe de colonnes par combattant.
+Chaque combattant est identifié par une **couleur distincte** appliquée à ses colonnes,
+ce qui facilite la lecture sur les grandes grilles (Bataille, Ensemble).
 
 | Colonne | Description |
 |---|---|
 | **N°** | Numéro d'ordre de l'action |
 | **Main D** | Technique de la main droite |
 | **Zone MD** | Zone corporelle ciblée par la main droite |
-| **Cible MD** *(si > 2 combattants)* | ID du combattant ciblé par la main droite |
+| **🎯 Cible MD** *(si > 2 combattants)* | Combattant ciblé par la main droite |
 | **Main G** | Technique de la main gauche |
 | **Zone MG** | Zone corporelle ciblée par la main gauche |
-| **Cible MG** *(si > 2 combattants)* | ID du combattant ciblé par la main gauche |
+| **🎯 Cible MG** *(si > 2 combattants)* | Combattant ciblé par la main gauche |
 | **Déplacement** | Type de déplacement effectué |
 | **Commentaire** | Note libre sur le mouvement |
 
-> Les colonnes **Cible MD** et **Cible MG** n'apparaissent qu'à partir de 3 combattants, car elles n'ont de sens qu'en Bataille.
+> Les colonnes **🎯 Cible MD** et **🎯 Cible MG** n'apparaissent qu'à partir de
+> 3 combattants (Bataille). Elles affichent le nom du combattant ciblé avec sa couleur
+> identifiante, plutôt qu'un identifiant numérique brut.
 
 ### Ajouter une action
 
-Cliquer sur **+ Ajouter action**. Une nouvelle ligne vide est créée pour tous les combattants.
+Cliquer sur **＋ Ajouter action**. Une nouvelle ligne vide est créée pour tous les combattants.
 
 ### Saisir un mouvement
 
 Cliquer sur une cellule du tableau :
-- Les colonnes **Main**, **Zone** et **Déplacement** proposent un menu déroulant issu du fichier `OptionsMouvements.csv`
+- Les colonnes **Main**, **Zone** et **Déplacement** proposent un menu déroulant
+  issu du fichier `OptionsMouvements.csv`
 - La colonne **Commentaire** est un champ texte libre
-- Les colonnes **Cible** proposent les IDs des combattants disponibles
+- Les colonnes **🎯 Cible** affichent la liste des combattants par nom
 
 ### Réordonner les actions
 
@@ -228,7 +385,7 @@ Sélectionner une ligne et utiliser **▲ Monter** / **▼ Descendre**.
 
 ### Supprimer une action
 
-Sélectionner la ligne et cliquer sur **Supprimer action**.
+Sélectionner la ligne et cliquer sur **✕ Supprimer**.
 
 ---
 
@@ -240,20 +397,25 @@ Sélectionner la ligne et cliquer sur **Supprimer action**.
 - **`Ctrl+Shift+S`** ou **Enregistrer sous** : choisir un nouveau chemin
 
 Les fichiers sont enregistrés au format `.chore` (XML lisible).
-> si vous envoyer un fichier `.chore` si il a été remplis avec un CSV personnaliser il faudra aussi transmetre le fichier CSV sinon le second editeur ne pourras pas modifier le fichier
+
+> Si vous envoyez un fichier `.chore` créé avec un CSV personnalisé,
+> transmettez également votre fichier `OptionsMouvements.csv`.
+> Sans lui, le destinataire ne pourra pas voir les options personnalisées
+> dans les menus déroulants.
 
 ### Ouvrir
 
 - **`Ctrl+O`** ou bouton **Ouvrir** : sélectionner un fichier `.chore`
 
-> Si des modifications non sauvegardées existent, le logiciel propose de les enregistrer avant de continuer.
+> Si des modifications non sauvegardées existent, le logiciel propose
+> de les enregistrer avant de continuer.
 
 ### Indicateur de modifications
 
 Un astérisque `*` dans la barre de titre indique des modifications non sauvegardées :
 
 ```
-Éditeur Chorégraphique ASL-FFE — ma choré *
+Éditeur Chorégraphique ASL-FFE — Ma Choré *
 ```
 
 ---
@@ -272,23 +434,36 @@ Un astérisque `*` dans la barre de titre indique des modifications non sauvegar
 
 | Page | Contenu |
 |---|---|
-| **Page de garde** | Titre, club, catégorie, durées, intrigue, liste des combattants et assistants |
-| **Une page par phrase** | Tableau complet des actions avec les mouvements de chaque combattant |
+| **Page de garde** | Titre, club, catégorie, durées, intrigue, liste des combattants avec leur couleur identifiante, liste des assistants |
+| **Une page par phrase** | Tableau complet des actions avec les mouvements de chaque combattant, légende des couleurs en haut de page |
 
-Affin de rester lisible si le tableau comporte plus de 8 action par phrase le logiciel ajoutera une seconde page a partir de la 9em acction et ainsi de suite
+> Afin de rester lisible, si une phrase comporte plus de 8 actions,
+> le logiciel répartit automatiquement le tableau sur plusieurs pages
+> à partir de la 9ème action.
 
 ---
 
 ## 12. Personnaliser les options de mouvements
 
-Les menus déroulants du tableau des actions sont alimentés par le fichier `OptionsMouvements.csv`, situé dans le dossier `_internal`.
+Les menus déroulants du tableau des actions sont alimentés par le fichier
+`OptionsMouvements.csv`, situé dans le dossier `choregraphie_editor/`.
+
+### Emplacement du fichier
+
+| Système | Emplacement |
+|---|---|
+| Windows | Dans le dossier `_internal/` à côté de `EditeurChore.exe` |
+| macOS | `EditeurChore-macOS/Editeur-Chor-graphique-ASL-FFE/choregraphie_editor/OptionsMouvements.csv` |
+| Linux | `EditeurChore-Linux/Editeur-Chor-graphique-ASL-FFE/choregraphie_editor/OptionsMouvements.csv` |
 
 ### Format du fichier
 
-Ouvrir avec un éditeur de texte (Notepad, TextEdit, gedit…) ou un tableur (Excel, LibreOffice Calc). Le séparateur est le **point-virgule** `;`.
+Ouvrir avec un éditeur de texte (Notepad, TextEdit, gedit…)
+ou un tableur (Excel, LibreOffice Calc). Le séparateur est le **point-virgule** `;`.
 
 ```
 Main;Deplacement;Zone
+;; 
 Attaque;Fente;Zone 1
 Parade;Esquive;Zone 2
 Estoc;Volte;Zone 3
@@ -299,19 +474,24 @@ Feinte;Balestra;Zone 1-2
 - **Colonne Deplacement** : alimente le menu "Déplacement"
 - **Colonne Zone** : alimente les menus "Zone MD" et "Zone MG"
 
-Les colonnes sont indépendantes : chaque ligne peut remplir une colonne sans remplir les autres.
+Les colonnes sont indépendantes : chaque ligne peut remplir une colonne
+sans remplir les autres.
 
-> Redémarrer le logiciel après toute modification du CSV pour que les changements soient pris en compte.
+> ⚠️ Conservez toujours une **ligne vide** en haut du fichier (après l'en-tête)
+> pour pouvoir sélectionner une case vide dans les menus déroulants.
 
->Garder toujours une ligne de donnée vide en haut pour pouvoir séléctionné une case vide dans les menu déroulant
+> Redémarrez le logiciel après toute modification du CSV
+> pour que les changements soient pris en compte.
+
 ---
 
 ## 13. Compatibilité des fichiers V1
 
-Les fichiers `.chore` créés avec la **version 1 du logiciel (VB.NET / Windows uniquement)** sont entièrement compatibles avec la version 2. Il suffit de les ouvrir normalement via **Ouvrir**.
+Les fichiers `.chore` créés avec la **version 1 du logiciel (VB.NET / Windows uniquement)**
+sont entièrement compatibles avec la version 2. Il suffit de les ouvrir normalement via **Ouvrir**.
 
 Les fichiers créés avec la V2 restent également lisibles par la V1.
 
 ---
 
-*Éditeur Chorégraphique ASL-FFE — Version 2 | Sabre laser et Escrime Artistique*
+*Éditeur Chorégraphique ASL-FFE — Version 2 | Sabre Laser et Escrime Artistique*
