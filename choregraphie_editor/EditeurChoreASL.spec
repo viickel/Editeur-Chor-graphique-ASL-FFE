@@ -3,7 +3,7 @@
 # Compilation de l'exécutable WINDOWS de l'Éditeur Chorégraphique ASL-FFE (V3).
 #
 # Utilisation (depuis le dossier choregraphie_editor, sous Windows) :
-#     pip install -r requirements.txt pyinstaller
+#     pip install -r requirements-build-windows.txt
 #     pyinstaller --noconfirm EditeurChoreASL.spec
 #
 # Résultat : dist\EditeurChore\EditeurChore.exe (mode « dossier », démarrage rapide).

@@ -74,6 +74,13 @@ def main():
     apply_theme(app)
 
     window = MainWindow()
+
+    # Auto-test utilisé par la compilation Windows (GitHub Actions) :
+    # vérifie que l'exécutable démarre (DLL Qt présentes), puis quitte.
+    if "--selftest" in sys.argv:
+        print("SELFTEST OK")
+        sys.exit(0)
+
     window.show()
     sys.exit(app.exec())
 

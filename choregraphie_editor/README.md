@@ -99,7 +99,7 @@ push sur `master`, `main` ou `V3` ; l'exécutable est disponible dans l'onglet *
 Pour compiler à la main, sous Windows, depuis ce dossier :
 
 ```bat
-pip install -r requirements.txt pyinstaller
+pip install -r requirements-build-windows.txt
 pyinstaller --noconfirm EditeurChoreASL.spec
 copy OptionsMouvements.csv dist\EditeurChore\
 ```

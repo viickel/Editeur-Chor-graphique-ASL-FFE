@@ -6,8 +6,8 @@
 #   pip install -r requirements.txt
 #
 # Compatibilité : Python 3.10+  |  Windows · macOS · Linux
-# (PyInstaller n'est nécessaire que pour compiler l'exécutable Windows :
-#  il est installé directement par .github/workflows/build.yml)
+# (Compilation Windows : versions figées dans requirements-build-windows.txt,
+#  utilisé par .github/workflows/build.yml)
 # ============================================================
 
 # Interface graphique multiplateforme (équivalent WinForms)
