@@ -69,6 +69,11 @@ def main():
     _install_excepthook()
     app = QApplication(sys.argv)
     app.setApplicationName("Éditeur Chorégraphique ASL-FFE")
+
+    # Linux : évite le plantage GTK de « Ouvrir / Enregistrer sous »
+    # quand les schémas GSettings de GTK sont absents (ex. NixOS).
+    from ui.file_dialogs import configurer_boites_de_dialogue
+    configurer_boites_de_dialogue(app)
     
     # Appliquer le thème adaptatif
     apply_theme(app)
