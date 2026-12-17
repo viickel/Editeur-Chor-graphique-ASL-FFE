@@ -1,72 +1,100 @@
 ﻿Main;Deplacement;Zone
 ;;
 Amputer;Appel;Zone 1
-Attaque;Balestra;Zone 2
-Attaque du Faucon (l');Bond arrière;Zone 3
-Attaque latérale;Bond avant;Zone 4
-Balayage (le);Bond en croissant de lune;Zone 5
-Blocage avec la main;Butterfly;Zone 6
-Brisé;Contre Volte arrière;Zone 1-2
-Chasse (la);Contre Volte avant;Zone 1-3
-Coulé;Demi fente;Zone 2-6
-Coup de genou;Déplacement en croisant arrière;Zone 3-5
-Coup de pied;Déplacement en croisant arrière;
-Coup de pied latéral;Déplacement en croisant de face;
-Coup de poing;Déplacement en croisant de face;
-Coup de pommeau;Double inquartata;
-Coup de tête;Esquive;
-Couper en biais ou horizontalement le torse;Esquive arrière;
-Couronné;Esquive latérale;
-Danse de lame (la);Esquive partielle de la jambe;
-Décapitation;Esquive partielle vers l'arrière;
-Désarmer;Esquive partielle vers le bas;
-Détruire l’arme;Esquive sautée;
-Développement;Fente;
-Écharpe d'honneur (l');Feuille morte;
-Écharpe d'honneur (l');Glissade avant;
-Éclipse d’orbite;Glissement arrière;
-Écraser de lame;Glissement avant;
-Enchaînement offensif de rotations frontales;Grand recul;
-Enchaînement offensif de rotations horizontales;Grande avancée;
-Enchaînement offensif de rotations sagittales;Grande avancée marquée;
-Enroulement;Inquartata;
-Envelopper la lame;Inquartata;
-Éruption solaire;Pas chassé;
-Éruption solaire (l');Pas croisé arrière;
-Esquive;Pas croisé avant;
-Estoc;Retrait sur la jambe arrière;
-Feinte;Roue;
-Feinte;Roulade;
-Feinte;Saut du Croissant de lune;
-Feuille morte;Saut en Pleine Lune;
-Flèche;Volte;
-Frapper les tempes;Volte arrière;
-Froissement;Volte avant;
-Froissement;Volte sautée arrière;
-Froissement;;
-Halo;;
-Halo ou 3e orbite à droite / à gauche;;
-Lever le rideau;;
-Nuée de Lames;;
-Nuée de Lames;;
-Orbite;;
-Orbite ascendante;;
-Orbite descendante;;
-Orbite horizontale;;
-Orbite majeure;;
-Orbite mineure;;
-Orbite seule;;
-Parade;;
-Parade;;
-Parade  Zenith;;
+Armé d'engagement;Balestra;Zone 2
+Armé simple;Bond arrière;Zone 3
+Attaque;Bond avant;Zone 4
+Attaque composée;Bond en croissant de lune;Zone 5
+Attaque du Faucon (l');Butterfly;Zone 6
+Attaque horizontale;Changement de garde arrière;Zone 1-2
+Attaque latérale;Changement de garde avant;Zone 1-3
+Attaque oblique ascendante;Contre Volte arrière;Zone 2-6
+Attaque oblique descendante;Contre Volte avant;Zone 3-5
+Attaque verticale ascendante;Contre-volte;Prime haute
+Attaque verticale descendante;Demi fente;Prime
+Balayage (le);Demi-fente arrière;Prime basse
+Battement;Demi-volte;Seconde haute
+Blocage avec la main;Déplacement en croisant arrière;Seconde
+Brisé;Déplacement en croisant de face;Seconde basse
+Changement d'engagement;Double inquartata;Tierce haute
+Chasse (la);Esquive;Tierce
+Contre-attaque;Esquive arrière;Quarte haute
+Contre-riposte;Esquive latérale;Quarte
+Contre-temps;Esquive partielle;Quinte
+Corne du Dragon;Esquive partielle de la jambe;Quinte inverse
+Coulé;Esquive partielle vers l'arrière;Sixte haute
+Coup de genou;Esquive partielle vers le bas;Sixte
+Coup de pied;Esquive sautée;Septime haute
+Coup de pied latéral;Esquive totale;Septime moyenne
+Coup de poing;Fausse posture;Septime
+Coup de pommeau;Fente;Octave haute
+Coup de tête;Fente arrière;Octave moyenne
+Couper en biais ou horizontalement le torse;Fente arrière-droite;Octave
+Couronné;Fente arrière-gauche;Crâne
+Croisé;Fente avant-droite;Figure (Tempe)
+Danse de lame (la);Fente avant-gauche;Face
+Décapitation;Fente inversée arrière;Cou / Gorge
+Dérobement;Fente inversée avant;Nuque
+Désarmer;Fente latérale;Épaule
+Détruire l’arme;Feuille morte;Bras
+Développement;Glissade;Coude
+Écharpe d'honneur (l');Glissade avant;Manchette / Avant-bras
+Éclipse d’orbite;Glissement arrière;Main
+Écraser de lame;Glissement avant;Torse
+Enchaînement offensif de rotations frontales;Glissement latéral;Dos
+Enchaînement offensif de rotations horizontales;Grand recul;Flanc
+Enchaînement offensif de rotations sagittales;Grande avancée;Ventre
+Engagement;Grande avancée marquée;Fesses
+Enroulement;Inquartata;Hanche
+Enveloppement;Marche;Cuisse
+Envelopper la lame;Marche en trois temps;Genou
+Éruption solaire;Marche inversée;Jambe
+Éruption solaire (l');Pas chassé;Pied
+Esquive;Pas croisé arrière;
+Estoc;Pas croisé avant;
+Étendue de la cité des nuages;Pas croisé latéral;
+Feinte;Pas latéral;
+Feuille morte;Passe arrière;
+Flèche;Passe avant;
+Frapper les tempes;Passe latérale;
+Froissement;Posture d'attente;
+Halo;Posture de front;
+Halo ou 3e orbite à droite / à gauche;Posture de retrait;
+Invite;Redoublement;
+Lever le rideau;Reprise de garde;
+Liement;Retour en garde;
+Nuée de Lames;Retrait sur la jambe arrière;
+Opposition;Retraite;
+Orbite;Retraite inversée;
+Orbite ascendante;Roue;
+Orbite descendante;Roulade;
+Orbite horizontale;Roulade arrière;
+Orbite majeure;Roulade avant;
+Orbite mineure;Saut du Croissant de lune;
+Orbite seule;Saut en Pleine Lune;
+Orbite verticale ascendante;Volte;
+Orbite verticale descendante;Volte arrière;
+Parade;Volte avant;
+Parade  Zenith;Volte sautée arrière;
+Parade circulaire;Volte sautée avant;
+Parade d'opposition;;
+Parade diagonale;;
 Parade du bras;;
+Parade du tac;;
+Parade en cédant;;
 Parade en croix;;
 Parade horizontale;;
 Parade inversée;;
+Parade latérale;;
 Parade Nadir;;
+Parade semi-circulaire;;
 Parade verticale;;
 Passage sous la lame;;
+Pression;;
 Prise de lame;;
-Prise de lame;;
+Prise des guerriers (la);;
+Remise;;
 Revers du poing;;
+Riposte;;
+Supernova;;
 Trancher;;
