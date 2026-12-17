@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Schéma XSD du format .chore — Éditeur Chorégraphique ASL-FFE
+  Voir Documentation_Format_Chore.md pour la description complète.
+
+  PROFIL D'ÉCRITURE : ce schéma décrit ce que l'éditeur (V2) ÉCRIT :
+  tous les éléments présents, dans cet ordre. Il sert à VALIDER des fichiers
+  produits par un logiciel. Il ne doit PAS servir à REFUSER un fichier à la
+  lecture : les fichiers V1 ou incomplets restent lisibles (voir §7 de la doc).
+
+  Aucun espace de noms : les éléments sont dans l'espace de noms vide,
+  comme dans les fichiers produits par l'éditeur.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="unqualified">
+
+  <!-- Entier ≥ 1 : identifiants et numéros d'ordre -->
+  <xs:simpleType name="EntierPositif">
+    <xs:restriction base="xs:int"><xs:minInclusive value="1"/></xs:restriction>
+  </xs:simpleType>
+
+  <!-- Entier ≥ 0 : référence à un combattant, 0 = « aucun » -->
+  <xs:simpleType name="ReferenceCombattant">
+    <xs:restriction base="xs:int"><xs:minInclusive value="0"/></xs:restriction>
+  </xs:simpleType>
+
+  <!-- Booléen tel qu'écrit par l'éditeur : uniquement true / false -->
+  <xs:simpleType name="Booleen">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="true"/>
+      <xs:enumeration value="false"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- Un mouvement = ce que fait UN combattant pendant UNE action -->
+  <xs:complexType name="Mouvement">
+    <xs:sequence>
+      <xs:element name="CombattantID"       type="EntierPositif"/>
+      <xs:element name="MainDroite"         type="xs:string"/>
+      <xs:element name="ZoneMainDroite"     type="xs:string"/>
+      <xs:element name="CibleMainDroiteID"  type="ReferenceCombattant"/>
+      <xs:element name="MainGauche"         type="xs:string"/>
+      <xs:element name="ZoneMainGauche"     type="xs:string"/>
+      <xs:element name="CibleMainGaucheID"  type="ReferenceCombattant"/>
+      <xs:element name="Deplacement"        type="xs:string"/>
+      <xs:element name="PouvoirForce"       type="xs:string"/>
+      <xs:element name="Commentaire"        type="xs:string"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- Une action = un instant T, tous combattants confondus -->
+  <xs:complexType name="Action">
+    <xs:sequence>
+      <xs:element name="NumeroAction" type="EntierPositif"/>
+      <xs:element name="Mouvements">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="Mouvement" type="Mouvement" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- Une phrase d'armes = une section ordonnée d'actions -->
+  <xs:complexType name="PhraseDArmes">
+    <xs:sequence>
+      <xs:element name="Numero"             type="EntierPositif"/>
+      <xs:element name="DescriptionSection" type="xs:string"/>
+      <xs:element name="ListeActions">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="Action" type="Action" minOccurs="0" maxOccurs="unbounded">
+              <!-- Un seul mouvement par combattant au sein d'une même action -->
+              <xs:unique name="MouvementUniqueParAction">
+                <xs:selector xpath="Mouvements/Mouvement"/>
+                <xs:field xpath="CombattantID"/>
+              </xs:unique>
+            </xs:element>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="Combattant">
+    <xs:sequence>
+      <xs:element name="ID"            type="EntierPositif"/>
+      <xs:element name="Nom"           type="xs:string"/>
+      <xs:element name="Prenom"        type="xs:string"/>
+      <xs:element name="NumeroLicence" type="xs:string"/>
+      <xs:element name="Capitaine"     type="Booleen"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="Assistant">
+    <xs:sequence>
+      <xs:element name="Nom"           type="xs:string"/>
+      <xs:element name="Prenom"        type="xs:string"/>
+      <xs:element name="NumeroLicence" type="xs:string"/>
+      <xs:element name="Role"          type="xs:string"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- Élément racine -->
+  <xs:element name="ProjetChoregraphique">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="Titre"               type="xs:string"/>
+        <xs:element name="Intrigue"            type="xs:string"/>
+        <xs:element name="Duree"               type="xs:string"/>
+        <!-- Faute de frappe historique (V1), conservée volontairement -->
+        <xs:element name="DureeOposition"      type="xs:string"/>
+        <xs:element name="NomDuClub"           type="xs:string"/>
+        <xs:element name="Categorie"           type="xs:string"/>
+        <xs:element name="IsMouvementEnsemble" type="Booleen"/>
+        <xs:element name="ListeCombattants">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="Combattant" type="Combattant" minOccurs="0" maxOccurs="unbounded"/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="ListeAssistants">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="Assistant" type="Assistant" minOccurs="0" maxOccurs="unbounded"/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="ChoregraphieSections">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="PhraseDArmes" type="PhraseDArmes" minOccurs="0" maxOccurs="unbounded"/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+    </xs:complexType>
+
+    <!-- Unicité des identifiants de combattants -->
+    <xs:unique name="CombattantIdUnique">
+      <xs:selector xpath="ListeCombattants/Combattant"/>
+      <xs:field xpath="ID"/>
+    </xs:unique>
+  </xs:element>
+
+</xs:schema>
