@@ -463,11 +463,11 @@ class MainWindow(QMainWindow):
             "À propos — Éditeur Chorégraphique ASL-FFE",
             "<h3>Éditeur Chorégraphique ASL-FFE</h3>"
             "<p><b>Auteur : Vincent Thivolle de l'académie de la force de Metz</b></p>"
-            "<p><b>Version 2.3</b> — interface à onglets — Python / PyQt6</p>"
-            "<p>Migration multiplateforme de l'éditeur VB.NET original.</p>"
-            "<p>Compatible Windows, macOS et Linux.</p>"
-            "<p>Les fichiers <code>.chore</code> (XML) créés avec la V1 "
-            "sont entièrement compatibles avec cette V2.</p>"
+            "<p><b>Version 3.0</b> — interface à onglets — Python / PyQt6</p>"
+            "<p>Exécutable fourni pour Windows ; macOS et Linux via le script "
+            "d'installation (environnement virtuel Python).</p>"
+            "<p>Les fichiers <code>.chore</code> (XML) des versions précédentes "
+            "restent entièrement compatibles.</p>"
             "<hr>"
             "<p><small>ASL-FFE — Escrime Artistique</small></p>",
         )

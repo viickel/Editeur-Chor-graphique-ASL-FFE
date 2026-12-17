@@ -2,23 +2,30 @@
 """
 Onglet « Chorégraphie ».
 
-  ┌────────────────────┬──────────────────────────────────────────┐
-  │ Combattants (cartes│  Phrase n° X — description               │
-  │ colorées)          │  [＋ Ajouter action] [✕] [▲] [▼]          │
-  ├────────────────────┤  ┌────────────────────────────────────┐  │
-  │ Phrases d'armes    │  │  tableau des actions               │  │
-  │ (liste)            │  │                                    │  │
-  │ [＋][✕]  [▲][▼]    │  └────────────────────────────────────┘  │
-  └────────────────────┴──────────────────────────────────────────┘
+  ┌──────────────────────┬──────────────────────────────────────────┐
+  │ Combattants (cartes  │  Phrase n° X — description   [↻ CSV]     │
+  │ colorées = couleurs  │  [＋ Ajouter action] [✕] [▲] [▼]          │
+  │ du tableau)          │  ┌────────────────────────────────────┐  │
+  ├──────────────────────┤  │  tableau des actions des phrases   │  │
+  │ Phrases d'armes      │  │  sélectionnées                     │  │
+  │ (sélection multiple) │  │                                    │  │
+  │ [＋ Ajouter][✕ Suppr]│  │                                    │  │
+  │ [▲ Monter][▼ Desc.]  │  │                                    │  │
+  │ [Tout afficher]      │  └────────────────────────────────────┘  │
+  └──────────────────────┴──────────────────────────────────────────┘
+
+Sélection dans la liste (Ctrl/Maj + clic pour en choisir plusieurs) :
+  - une phrase  → son tableau, sa description modifiable en haut ;
+  - plusieurs   → leurs actions à la suite, séparées par une ligne-titre.
 """
 
-from typing import Optional
+from typing import List, Optional
 
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QSplitter, QListWidget, QGroupBox,
-    QPushButton, QLineEdit, QLabel, QMessageBox, QInputDialog,
+    QPushButton, QLineEdit, QLabel, QMessageBox, QInputDialog, QAbstractItemView,
 )
-from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtCore import Qt, pyqtSignal, QItemSelectionModel
 
 from models.phrase_darmes import PhraseDArmes
 from models.projet_choregraphique import ProjetChoregraphique
@@ -50,8 +57,12 @@ class TabChoregraphie(QWidget):
 
         box = QGroupBox("Phrases d'armes")
         bv = QVBoxLayout(box)
+        hint = QLabel("<small><i>Ctrl / Maj + clic pour afficher plusieurs phrases.</i></small>")
+        hint.setWordWrap(True)
+        bv.addWidget(hint)
         self.list_phrases = QListWidget()
         self.list_phrases.setAlternatingRowColors(True)
+        self.list_phrases.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         bv.addWidget(self.list_phrases, stretch=1)
 
         row1 = QHBoxLayout()
@@ -66,6 +77,8 @@ class TabChoregraphie(QWidget):
         row2.addWidget(self.btn_up)
         row2.addWidget(self.btn_down)
         bv.addLayout(row2)
+        self.btn_show_all = QPushButton("☰ Afficher toutes les phrases")
+        bv.addWidget(self.btn_show_all)
         lv.addWidget(box, stretch=1)
         splitter.addWidget(left)
 
@@ -89,19 +102,20 @@ class TabChoregraphie(QWidget):
         self.actions = ActionsTable(options)
         rv.addWidget(self.actions, stretch=1)
         splitter.addWidget(right)
-        splitter.setSizes([290, 900])
+        splitter.setSizes([300, 900])
         splitter.setStretchFactor(0, 0)
         splitter.setStretchFactor(1, 1)
 
         # ---------------- Signaux ----------------
-        self.list_phrases.currentRowChanged.connect(self._on_phrase_selected)
+        self.list_phrases.itemSelectionChanged.connect(self._on_selection_changed)
         self.btn_add.clicked.connect(self._on_add)
         self.btn_del.clicked.connect(self._on_delete)
         self.btn_up.clicked.connect(lambda: self._move(-1))
         self.btn_down.clicked.connect(lambda: self._move(+1))
+        self.btn_show_all.clicked.connect(self.list_phrases.selectAll)
         self.edit_desc.textEdited.connect(self._on_desc_edited)
         self.btn_reload_csv.clicked.connect(self.reload_csv_requested.emit)
-        self.actions.modified.connect(self.modified.emit)
+        self.actions.modified.connect(self._on_actions_modified)
 
         self._update_buttons()
 
@@ -109,15 +123,15 @@ class TabChoregraphie(QWidget):
     def load(self, projet: ProjetChoregraphique) -> None:
         """Nouveau projet : tout reconstruire."""
         self._projet = projet
-        self.refresh_all(select=0)
+        self.refresh_all(select=[0])
 
-    def refresh_all(self, select: int = None) -> None:
+    def refresh_all(self, select: Optional[List[int]] = None) -> None:
         """Reconstruit légende, liste de phrases et tableau (combattants/CSV changés)."""
         if self._projet is None:
             return
         self.legend.set_combattants(self._projet.liste_combattants)
         self.actions.set_context(self._projet)
-        self._refresh_list(select if select is not None else self.list_phrases.currentRow())
+        self._refresh_list(select if select is not None else self._selected_rows())
 
     def rebuild_table(self) -> None:
         """Après rechargement du CSV : reconstruit juste les listes déroulantes."""
@@ -135,43 +149,80 @@ class TabChoregraphie(QWidget):
     @staticmethod
     def _label(p: PhraseDArmes) -> str:
         desc = p.description_section.replace("\n", " ")
-        return f"{p.numero}. {desc[:60]}{'…' if len(desc) > 60 else ''}"
+        nb = len(p.liste_actions)
+        return f"{p.numero}. {desc[:60]}{'…' if len(desc) > 60 else ''}  ({nb})"
 
-    def _refresh_list(self, select: int) -> None:
+    def _selected_rows(self) -> List[int]:
+        return sorted(self.list_phrases.row(it) for it in self.list_phrases.selectedItems())
+
+    def _selected_phrases(self) -> List[PhraseDArmes]:
+        ph = self._phrases()
+        return [ph[r] for r in self._selected_rows() if 0 <= r < len(ph)]
+
+    def _refresh_list(self, select: List[int]) -> None:
+        """Recharge la liste puis sélectionne les lignes demandées (bornées)."""
         self._loading = True
         self.list_phrases.clear()
         for p in self._phrases():
             self.list_phrases.addItem(self._label(p))
-        self._loading = False
         n = self.list_phrases.count()
-        if n:
-            self.list_phrases.setCurrentRow(min(max(select, 0), n - 1))
-        else:
-            self._on_phrase_selected(-1)
+        rows = sorted({min(max(r, 0), n - 1) for r in select}) if n else []
+        if n and not rows:
+            rows = [0]
+        for r in rows:
+            self.list_phrases.item(r).setSelected(True)
+        if rows:
+            # Déplace le curseur sans toucher à la sélection déjà posée
+            self.list_phrases.setCurrentRow(rows[-1], QItemSelectionModel.SelectionFlag.NoUpdate)
+        self._loading = False
+        self._on_selection_changed()
 
     def current_phrase(self) -> Optional[PhraseDArmes]:
-        r = self.list_phrases.currentRow()
-        ph = self._phrases()
-        return ph[r] if 0 <= r < len(ph) else None
+        """Phrase éditée en haut à droite : seulement si UNE phrase est sélectionnée."""
+        sel = self._selected_phrases()
+        return sel[0] if len(sel) == 1 else None
 
     def _update_buttons(self) -> None:
-        r, n = self.list_phrases.currentRow(), self.list_phrases.count()
-        self.btn_del.setEnabled(r >= 0)
-        self.btn_up.setEnabled(r > 0)
-        self.btn_down.setEnabled(0 <= r < n - 1)
-        self.edit_desc.setEnabled(r >= 0)
+        rows, n = self._selected_rows(), self.list_phrases.count()
+        single = len(rows) == 1
+        self.btn_del.setEnabled(bool(rows))
+        self.btn_up.setEnabled(single and rows[0] > 0)
+        self.btn_down.setEnabled(single and rows[0] < n - 1)
+        self.btn_show_all.setEnabled(n > 1 and len(rows) < n)
+        self.edit_desc.setEnabled(single)
 
-    def _on_phrase_selected(self, row: int) -> None:
+    def _on_selection_changed(self) -> None:
         if self._loading:
             return
-        p = self.current_phrase()
         self._update_buttons()
+        sel = self._selected_phrases()
+        p = sel[0] if len(sel) == 1 else None
         self._loading = True
         self.edit_desc.setStyleSheet("")
         self.edit_desc.setText(p.description_section if p else "")
+        self.edit_desc.setPlaceholderText(
+            "Description de la phrase d'armes..." if len(sel) <= 1
+            else "Sélectionnez une seule phrase pour modifier sa description")
         self._loading = False
-        self.lbl_phrase.setText(f"Phrase {p.numero} :" if p else "Phrase —")
-        self.actions.set_phrase(p)
+        if p is not None:
+            self.lbl_phrase.setText(f"Phrase {p.numero} :")
+        elif sel:
+            self.lbl_phrase.setText(
+                f"Phrases {', '.join(str(x.numero) for x in sel)}" if len(sel) <= 6
+                else f"{len(sel)} phrases")
+        else:
+            self.lbl_phrase.setText("Phrase —")
+        self.actions.set_phrases(sel)
+
+    def _on_actions_modified(self) -> None:
+        """Une action a été ajoutée/supprimée : met à jour le compteur dans la liste."""
+        self._loading = True
+        for r, p in enumerate(self._phrases()):
+            it = self.list_phrases.item(r)
+            if it is not None:
+                it.setText(self._label(p))
+        self._loading = False
+        self.modified.emit()
 
     # ------------------------------------------------------------- CRUD
     def _on_add(self) -> None:
@@ -185,37 +236,52 @@ class TabChoregraphie(QWidget):
             QMessageBox.warning(self, "Description requise",
                                 "La description de la phrase d'armes ne peut pas être vide.")
             return
-        n = max((p.numero for p in self._phrases()), default=0) + 1
-        self._phrases().append(PhraseDArmes(numero=n, description_section=texte.strip()))
-        self._refresh_list(self.list_phrases.count())
-        self.list_phrases.setCurrentRow(self.list_phrases.count() - 1)
+        sel = self._selected_rows()
+        # Insérée juste après la dernière phrase sélectionnée (ou à la fin)
+        pos = (sel[-1] + 1) if sel else len(self._phrases())
+        self._phrases().insert(pos, PhraseDArmes(numero=0, description_section=texte.strip()))
+        for i, p in enumerate(self._phrases()):
+            p.numero = i + 1
+        self._refresh_list([pos])
         self.modified.emit()
 
     def _on_delete(self) -> None:
-        p = self.current_phrase()
-        if p is None:
+        sel = self._selected_phrases()
+        if not sel:
             return
+        if len(sel) == 1:
+            p = sel[0]
+            msg = (f"Supprimer la phrase d'armes n° {p.numero} "
+                   f"et ses {len(p.liste_actions)} action(s) ?")
+        else:
+            nb_actions = sum(len(p.liste_actions) for p in sel)
+            msg = (f"Supprimer les {len(sel)} phrases d'armes sélectionnées "
+                   f"({', '.join(str(p.numero) for p in sel)}) "
+                   f"et leurs {nb_actions} action(s) ?")
         rep = QMessageBox.question(
-            self, "Confirmer la suppression",
-            f"Supprimer la phrase d'armes n° {p.numero} et ses {len(p.liste_actions)} action(s) ?",
+            self, "Confirmer la suppression", msg,
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
         if rep != QMessageBox.StandardButton.Yes:
             return
-        r = self.list_phrases.currentRow()
-        self._phrases().remove(p)
+        first = self._selected_rows()[0]
+        for p in sel:
+            self._phrases().remove(p)
         self._reassign_numbers()
-        self._refresh_list(r)
+        self._refresh_list([first])
         self.modified.emit()
 
     def _move(self, delta: int) -> None:
-        r = self.list_phrases.currentRow()
+        rows = self._selected_rows()
+        if len(rows) != 1:
+            return
+        r = rows[0]
         ph = self._phrases()
         t = r + delta
-        if r < 0 or not (0 <= t < len(ph)):
+        if not (0 <= t < len(ph)):
             return
         ph[r].numero, ph[t].numero = ph[t].numero, ph[r].numero
         ph.sort(key=lambda p: p.numero)
-        self._refresh_list(t)
+        self._refresh_list([t])
         self.modified.emit()
 
     def _on_desc_edited(self, text: str) -> None:
@@ -229,7 +295,7 @@ class TabChoregraphie(QWidget):
             return  # description obligatoire : on garde la dernière valeur valide
         self.edit_desc.setStyleSheet("")
         p.description_section = text
-        r = self.list_phrases.currentRow()
+        r = self._phrases().index(p)
         self._loading = True
         self.list_phrases.item(r).setText(self._label(p))
         self._loading = False

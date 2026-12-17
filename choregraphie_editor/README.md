@@ -89,16 +89,27 @@ Parade;Esquive;Zone 2
 
 ---
 
-## Créer un exécutable autonome (optionnel)
+## Créer l'exécutable Windows
 
-Pour distribuer l'application sans que les utilisateurs installent Python :
+Seule la compilation **Windows** est maintenue (la compilation macOS ne fonctionnait pas).
+Elle est faite automatiquement par GitHub Actions (`.github/workflows/build.yml`) à chaque
+push sur `master`, `main` ou `V3` ; l'exécutable est disponible dans l'onglet *Actions*
+(artefact `EditeurChore-windows`).
 
-```bash
-pip install pyinstaller
-pyinstaller --onefile --windowed --name "EditeurChore" main.py
+Pour compiler à la main, sous Windows, depuis ce dossier :
+
+```bat
+pip install -r requirements.txt pyinstaller
+pyinstaller --noconfirm EditeurChoreASL.spec
+copy OptionsMouvements.csv dist\EditeurChore\
 ```
 
-L'exécutable sera dans le dossier `dist/`.
+L'exécutable est `dist\EditeurChore\EditeurChore.exe`. Le fichier `OptionsMouvements.csv`
+placé à côté de l'exe peut être modifié puis rechargé sans fermer le logiciel
+(menu *Outils › Recharger OptionsMouvements.csv* ou **F5**).
+
+**macOS / Linux** : pas d'exécutable, utiliser `installer_macos.sh` / `installer_linux.sh`
+à la racine du dépôt (création d'un environnement virtuel Python + lanceur).
 
 ---
 

@@ -10,6 +10,7 @@ Le fichier CSV attend un en-tête "Main;Deplacement;Zone" (séparateur point-vir
 """
 
 import os
+import sys
 import csv
 from typing import List
 
@@ -62,7 +63,7 @@ class MouvementOptionsLoader:
         ----------
         base_dir : str | None
             Répertoire dans lequel chercher le fichier CSV.
-            Si None, utilise le dossier du script courant.
+            Si None, voir _default_base_dir().
         """
         self.mains: List[str] = []
         self.deplacements: List[str] = []
@@ -70,10 +71,29 @@ class MouvementOptionsLoader:
 
         # Déterminer le répertoire de base pour trouver le CSV
         if base_dir is None:
-            base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+            base_dir = self._default_base_dir()
 
         self._file_path = os.path.join(base_dir, OPTIONS_FILE_NAME)
         self._load_options()
+
+    @staticmethod
+    def _default_base_dir() -> str:
+        """
+        Dossier où se trouve OptionsMouvements.csv.
+
+        - Exécutable Windows (PyInstaller) : le dossier de EditeurChore.exe,
+          pour que l'utilisateur puisse modifier le CSV puis le recharger (F5).
+          Si le CSV n'y est pas mais existe dans « _internal », on utilise celui-là.
+        - Lancement depuis les sources (venv macOS / Linux) : le dossier choregraphie_editor.
+        """
+        if getattr(sys, "frozen", False):
+            exe_dir = os.path.dirname(os.path.abspath(sys.executable))
+            internal = getattr(sys, "_MEIPASS", exe_dir)
+            if (not os.path.exists(os.path.join(exe_dir, OPTIONS_FILE_NAME))
+                    and os.path.exists(os.path.join(internal, OPTIONS_FILE_NAME))):
+                return internal
+            return exe_dir
+        return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
     @property
     def file_path(self) -> str:

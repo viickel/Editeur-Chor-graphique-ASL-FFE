@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Éditeur Chorégraphique ASL-FFE - Version 2
+Éditeur Chorégraphique ASL-FFE - Version 3 (interface à onglets)
 Migration VB.NET → Python/PyQt6.
 
 Auteur : Vincent Thivolle
-Compatibilité : Windows, macOS, Linux
+Compatibilité : Windows (exécutable), macOS / Linux (venv via les scripts d'installation)
 """
 
 import sys

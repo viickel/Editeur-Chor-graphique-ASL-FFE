@@ -1,25 +1,28 @@
 # -*- coding: utf-8 -*-
 """
-Widget réutilisable : tableau d'édition des actions d'une phrase d'armes.
+Widget réutilisable : tableau d'édition des actions des phrases d'armes.
 
-Extrait de l'ancien DialogActions (fenêtre modale) pour être intégré directement
-dans l'onglet « Chorégraphie ». Colonnes et couleurs identiques à la V2.
+Intégré directement dans l'onglet « Chorégraphie » (plus de fenêtre modale).
+Colonnes et couleurs identiques à la V2.
 
-Nouveautés V4 :
-  - set_phrase() : affiche une autre phrase sans recréer le widget
-  - rebuild()    : reconstruit colonnes + listes déroulantes (combattants modifiés
-                   ou rechargement du CSV à chaud)
+V3 :
+  - set_phrases() : affiche une OU PLUSIEURS phrases (sélection multiple dans
+                    la liste de gauche). Quand plusieurs phrases sont affichées,
+                    une ligne-titre sépare chaque phrase et les actions sont
+                    numérotées « phrase.action ».
+  - rebuild()     : reconstruit colonnes + listes déroulantes (combattants
+                    modifiés ou rechargement du CSV à chaud)
   - signal `modified` : émis à chaque modification des données
 """
 
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QTableWidget, QTableWidgetItem,
     QComboBox, QPushButton, QMessageBox, QLabel, QHeaderView, QAbstractItemView,
 )
 from PyQt6.QtCore import Qt, pyqtSlot, pyqtSignal
-from PyQt6.QtGui import QColor, QBrush
+from PyQt6.QtGui import QColor, QBrush, QFont
 
 from models.action import Action
 from models.mouvement import Mouvement
@@ -39,7 +42,10 @@ class ActionsTable(QWidget):
         super().__init__(parent)
         self._options = options
         self._projet: Optional[ProjetChoregraphique] = None
-        self._phrase: Optional[PhraseDArmes] = None
+        # Phrases affichées (dans l'ordre de la chorégraphie)
+        self._phrases: List[PhraseDArmes] = []
+        # Une entrée par ligne du tableau : (phrase, action) ; action=None → ligne-titre
+        self._rows: List[Tuple[PhraseDArmes, Optional[Action]]] = []
         self._combattants: List[Combattant] = []
         self._color_index: dict = {}
         self._col_defs: list = []
@@ -75,10 +81,14 @@ class ActionsTable(QWidget):
         self._projet = projet
         self.rebuild()
 
-    def set_phrase(self, phrase: Optional[PhraseDArmes]) -> None:
-        """Affiche les actions d'une phrase (None = tableau vide)."""
-        self._phrase = phrase
+    def set_phrases(self, phrases: List[PhraseDArmes]) -> None:
+        """Affiche les actions d'une ou plusieurs phrases (liste vide = tableau vide)."""
+        self._phrases = list(phrases)
         self._populate_table()
+
+    def set_phrase(self, phrase: Optional[PhraseDArmes]) -> None:
+        """Compatibilité : affiche une seule phrase (None = tableau vide)."""
+        self.set_phrases([phrase] if phrase is not None else [])
 
     def rebuild(self) -> None:
         """Reconstruit colonnes et listes déroulantes (combattants/CSV modifiés)."""
@@ -161,7 +171,7 @@ class ActionsTable(QWidget):
     # CONSTRUCTION DE L'INTERFACE
 
     # ------------------------------------------------------------ cellules
-    def _add_row_for_action(self, action: Action) -> int:
+    def _add_row_for_action(self, action: Action, label: str) -> int:
         """
         Ajoute une ligne dans le tableau pour une action.
 
@@ -171,7 +181,7 @@ class ActionsTable(QWidget):
         row = self.table.rowCount()
         self.table.insertRow(row)
 
-        header_item = QTableWidgetItem(f" {action.numero_action} ")
+        header_item = QTableWidgetItem(f" {label} ")
         header_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
         self.table.setVerticalHeaderItem(row, header_item)
 
@@ -304,19 +314,57 @@ class ActionsTable(QWidget):
         )
         return combo
 
+    def _add_phrase_title_row(self, phrase: PhraseDArmes) -> int:
+        """Ligne-titre (fusionnée sur toutes les colonnes) séparant les phrases."""
+        row = self.table.rowCount()
+        self.table.insertRow(row)
+        self.table.setVerticalHeaderItem(row, QTableWidgetItem(""))
+        desc = phrase.description_section.replace("\n", " ")
+        nb = len(phrase.liste_actions)
+        item = QTableWidgetItem(
+            f"  Phrase {phrase.numero} : {desc}   ({nb} action{'s' if nb > 1 else ''})")
+        item.setFlags(Qt.ItemFlag.ItemIsEnabled)          # non éditable, non sélectionnable
+        item.setBackground(QBrush(QColor("#455a64")))
+        item.setForeground(QBrush(QColor("#ffffff")))
+        font = QFont(item.font())
+        font.setBold(True)
+        item.setFont(font)
+        self.table.setItem(row, 0, item)
+        if self.table.columnCount() > 1:
+            self.table.setSpan(row, 0, 1, self.table.columnCount())
+        return row
+
     # =========================================================================
     # UTILITAIRES
     # ------------------------------------------------------------ remplissage
-    def _sorted_actions(self) -> List[Action]:
-        if self._phrase is None:
+    @staticmethod
+    def _sorted_actions_of(phrase: Optional[PhraseDArmes]) -> List[Action]:
+        if phrase is None:
             return []
-        return sorted(self._phrase.liste_actions, key=lambda a: a.numero_action)
+        return sorted(phrase.liste_actions, key=lambda a: a.numero_action)
 
-    def _populate_table(self) -> None:
+    def _multi(self) -> bool:
+        return len(self._phrases) > 1
+
+    def _populate_table(self, select_action: Optional[Action] = None) -> None:
+        """Remplit le tableau ; `select_action` est resélectionnée si fournie."""
         self._loading = True
+        self._rows = []
+        self.table.clearSpans()
         self.table.setRowCount(0)
-        for action in self._sorted_actions():
-            self._add_row_for_action(action)
+        multi = self._multi()
+        select_row = -1
+        for phrase in self._phrases:
+            if multi:
+                self._add_phrase_title_row(phrase)
+                self._rows.append((phrase, None))
+            for action in self._sorted_actions_of(phrase):
+                label = (f"{phrase.numero}.{action.numero_action}" if multi
+                         else str(action.numero_action))
+                r = self._add_row_for_action(action, label)
+                self._rows.append((phrase, action))
+                if action is select_action:
+                    select_row = r
         self.table.resizeColumnsToContents()
         for col_idx in range(self.table.columnCount()):
             if self.table.columnWidth(col_idx) < 90:
@@ -324,12 +372,28 @@ class ActionsTable(QWidget):
             if "ommentaire" in self._col_defs[col_idx]["header"]:
                 self.table.setColumnWidth(col_idx, 160)
         self._loading = False
+        if select_row >= 0:
+            col = max(self.table.currentColumn(), 0)
+            self.table.setCurrentCell(select_row, col)
         self._update_button_states()
-        self.lbl_count.setText(f"{self.table.rowCount()} action(s)")
+        nb_actions = sum(1 for _, a in self._rows if a is not None)
+        txt = f"{nb_actions} action(s)"
+        if multi:
+            txt += f" — {len(self._phrases)} phrases affichées"
+        self.lbl_count.setText(txt)
 
     def _get_action_at_row(self, row: int) -> Optional[Action]:
-        actions = self._sorted_actions()
-        return actions[row] if 0 <= row < len(actions) else None
+        return self._rows[row][1] if 0 <= row < len(self._rows) else None
+
+    def _get_phrase_at_row(self, row: int) -> Optional[PhraseDArmes]:
+        return self._rows[row][0] if 0 <= row < len(self._rows) else None
+
+    def _target_phrase(self) -> Optional[PhraseDArmes]:
+        """Phrase visée par « Ajouter » : celle de la ligne courante, sinon la dernière affichée."""
+        p = self._get_phrase_at_row(self.table.currentRow())
+        if p is not None:
+            return p
+        return self._phrases[-1] if self._phrases else None
 
     def _ensure_mouvement(self, action: Action, combattant_id: int) -> Mouvement:
         m = action.get_mouvement_pour_combattant(combattant_id)
@@ -338,14 +402,29 @@ class ActionsTable(QWidget):
             action.mouvements.append(m)
         return m
 
+    def _position_in_phrase(self, row: int) -> Tuple[int, int]:
+        """(index de l'action dans sa phrase, nombre d'actions de la phrase) ; (-1, 0) si aucune."""
+        phrase, action = (self._rows[row] if 0 <= row < len(self._rows) else (None, None))
+        if action is None:
+            return -1, 0
+        actions = self._sorted_actions_of(phrase)
+        if action not in actions:
+            return -1, 0
+        return actions.index(action), len(actions)
+
     def _update_button_states(self) -> None:
+        if self._loading:
+            return
         row = self.table.currentRow()
-        count = self.table.rowCount()
-        has_phrase = self._phrase is not None
+        has_phrase = bool(self._phrases)
+        idx, count = self._position_in_phrase(row)
         self.btn_add_action.setEnabled(has_phrase)
-        self.btn_delete_action.setEnabled(has_phrase and row >= 0)
-        self.btn_move_up.setEnabled(has_phrase and row > 0)
-        self.btn_move_down.setEnabled(has_phrase and 0 <= row < count - 1)
+        target = self._target_phrase()
+        self.btn_add_action.setToolTip(
+            f"Ajouter une action à la phrase {target.numero}" if target else "")
+        self.btn_delete_action.setEnabled(idx >= 0)
+        self.btn_move_up.setEnabled(idx > 0)
+        self.btn_move_down.setEnabled(0 <= idx < count - 1)
 
     def _update_mouvement_field(self, row: int, col_idx: int, value: str) -> None:
         if self._loading:
@@ -368,9 +447,10 @@ class ActionsTable(QWidget):
     # SLOTS
     @pyqtSlot(int, int, str)
     def _on_combo_changed(self, row: int, col_idx: int, text: str) -> None:
+        if self._loading:
+            return
         self._update_mouvement_field(row, col_idx, text)
-        if not self._loading:
-            self.modified.emit()
+        self.modified.emit()
 
     @pyqtSlot(int, int, int)
     def _on_cible_combo_changed(self, row: int, col_idx: int, combo_index: int) -> None:
@@ -395,59 +475,68 @@ class ActionsTable(QWidget):
 
     @pyqtSlot(QTableWidgetItem)
     def _on_item_changed(self, item: QTableWidgetItem) -> None:
-        if self._loading:
+        if self._loading or self._get_action_at_row(item.row()) is None:
             return
         self._update_mouvement_field(item.row(), item.column(), item.text())
         self.modified.emit()
 
     @pyqtSlot()
     def _on_add_action(self) -> None:
-        if self._phrase is None:
+        phrase = self._target_phrase()
+        if phrase is None:
             return
-        actions = self._phrase.liste_actions
+        actions = phrase.liste_actions
         new_action = Action(numero_action=max((a.numero_action for a in actions), default=0) + 1)
         for c in self._combattants:
             new_action.mouvements.append(Mouvement(combattant_id=c.id))
         actions.append(new_action)
-        self._populate_table()
-        self.table.setCurrentCell(self.table.rowCount() - 1, 0)
+        self._populate_table(select_action=new_action)
         self.modified.emit()
 
     @pyqtSlot()
     def _on_delete_action(self) -> None:
-        action = self._get_action_at_row(self.table.currentRow())
+        row = self.table.currentRow()
+        phrase, action = self._get_phrase_at_row(row), self._get_action_at_row(row)
         if action is None:
             return
         reply = QMessageBox.question(
             self, "Confirmer la suppression",
-            f"Supprimer l'action numéro {action.numero_action} ?",
+            f"Supprimer l'action numéro {action.numero_action} "
+            f"de la phrase {phrase.numero} ?",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
-        if reply == QMessageBox.StandardButton.Yes:
-            self._phrase.liste_actions.remove(action)
-            for i, a in enumerate(self._sorted_actions()):
-                a.numero_action = i + 1
-            self._populate_table()
-            self.modified.emit()
-
-    def _swap(self, row: int, other: int) -> None:
-        actions = self._sorted_actions()
-        if not (0 <= row < len(actions) and 0 <= other < len(actions)):
+        if reply != QMessageBox.StandardButton.Yes:
             return
-        actions[row].numero_action, actions[other].numero_action = (
-            actions[other].numero_action, actions[row].numero_action)
-        col = max(self.table.currentColumn(), 0)
-        self._populate_table()
-        self.table.setCurrentCell(other, col)
+        remaining = self._sorted_actions_of(phrase)
+        idx = remaining.index(action)
+        phrase.liste_actions.remove(action)
+        remaining.remove(action)
+        for i, a in enumerate(remaining):
+            a.numero_action = i + 1
+        # Resélectionner l'action voisine dans la même phrase
+        neighbour = remaining[min(idx, len(remaining) - 1)] if remaining else None
+        self._populate_table(select_action=neighbour)
+        self.modified.emit()
+
+    def _move_current(self, delta: int) -> None:
+        """Échange l'action courante avec sa voisine dans la même phrase."""
+        row = self.table.currentRow()
+        phrase, action = self._get_phrase_at_row(row), self._get_action_at_row(row)
+        if action is None:
+            return
+        actions = self._sorted_actions_of(phrase)
+        i = actions.index(action)
+        j = i + delta
+        if not (0 <= j < len(actions)):
+            return
+        actions[i].numero_action, actions[j].numero_action = (
+            actions[j].numero_action, actions[i].numero_action)
+        self._populate_table(select_action=action)
         self.modified.emit()
 
     @pyqtSlot()
     def _on_move_up(self) -> None:
-        row = self.table.currentRow()
-        if row > 0:
-            self._swap(row, row - 1)
+        self._move_current(-1)
 
     @pyqtSlot()
     def _on_move_down(self) -> None:
-        row = self.table.currentRow()
-        if row >= 0:
-            self._swap(row, row + 1)
+        self._move_current(+1)
