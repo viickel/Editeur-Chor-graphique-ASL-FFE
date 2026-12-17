@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Palette de couleurs des combattants — partagée entre dialog_actions.py et pdf_exporter.py.
+Palette de couleurs des combattants — partagée entre actions_table.py et pdf_exporter.py.
 
 Chaque combattant se voit attribuer une couleur unique et cohérente
 dans toute l'application : tableau d'édition, légende, et export PDF.

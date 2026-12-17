@@ -43,7 +43,30 @@ def apply_theme(app):
         app.setStyle("Fusion")
 
 
+def _install_excepthook():
+    """
+    Affiche les erreurs inattendues dans une boîte de dialogue au lieu de
+    fermer brutalement le logiciel (PyQt6 abandonne le processus quand une
+    exception Python sort d'un slot non géré).
+    """
+    import traceback
+    from PyQt6.QtWidgets import QMessageBox
+
+    def hook(exc_type, exc, tb):
+        detail = "".join(traceback.format_exception(exc_type, exc, tb))
+        print(detail, file=sys.stderr)
+        try:
+            QMessageBox.critical(None, "Erreur inattendue",
+                                 f"Une erreur est survenue :\n{exc}\n\n"
+                                 "Pensez à enregistrer votre travail.")
+        except Exception:
+            pass
+
+    sys.excepthook = hook
+
+
 def main():
+    _install_excepthook()
     app = QApplication(sys.argv)
     app.setApplicationName("Éditeur Chorégraphique ASL-FFE")
     

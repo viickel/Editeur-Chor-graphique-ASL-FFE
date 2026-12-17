@@ -50,12 +50,14 @@ choregraphie_editor/
 ├── serialization/
 │   └── xml_serializer.py          ← Lecture/écriture XML (.chore)
 │
-├── ui/                            ← Fenêtres et dialogues
-│   ├── main_window.py             ← Fenêtre principale
-│   ├── dialog_combattants.py      ← Édition des combattants
-│   ├── dialog_assistants.py       ← Édition des assistants
-│   ├── dialog_phrases.py          ← Édition des phrases d'armes
-│   └── dialog_actions.py          ← Tableau des actions
+├── ui/                            ← Interface à onglets
+│   ├── main_window.py             ← Fenêtre principale (barre de fichier + onglets)
+│   ├── tab_projet.py              ← Onglet « Projet »
+│   ├── tab_participants.py        ← Onglets « Combattants » et « Assistants »
+│   ├── tab_choregraphie.py        ← Onglet « Chorégraphie » (légende, phrases, tableau)
+│   ├── actions_table.py           ← Tableau des actions (widget réutilisable)
+│   ├── fighter_legend.py          ← Cartes colorées des combattants
+│   └── combattant_colors.py       ← Palette de couleurs (clair / sombre)
 │
 └── export/
     └── pdf_exporter.py            ← Génération PDF (ReportLab)
