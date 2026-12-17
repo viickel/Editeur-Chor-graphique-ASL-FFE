@@ -59,7 +59,11 @@ Flèche;Passe avant;
 Frapper les tempes;Passe latérale;
 Froissement;Posture d'attente;
 Halo;Posture de front;
+<<<<<<< HEAD
 orbite à droite ;Posture de retrait;
+=======
+Halo ou 3e orbite à droite / à gauche;Posture de retrait;
+>>>>>>> acbfe3852302782534679086ef9559f5d7868d4d
 Invite;Redoublement;
 Lever le rideau;Reprise de garde;
 Liement;Retour en garde;

@@ -30,7 +30,7 @@ from models.combattant import Combattant
 from models.phrase_darmes import PhraseDArmes
 from models.projet_choregraphique import ProjetChoregraphique
 from models.mouvement_options_loader import MouvementOptionsLoader
-from ui.combattant_colors import get_bg, get_header, get_text
+from ui.combattant_colors import get_bg, get_header, get_text, get_popup_colors
 
 
 class ActionsTable(QWidget):
@@ -226,6 +226,19 @@ class ActionsTable(QWidget):
 
         return row
 
+    @staticmethod
+    def _popup_css(header: str) -> str:
+        """Style de la liste déroulante, adapté au thème clair / sombre."""
+        popup_bg, popup_text = get_popup_colors()
+        return (
+            f"QComboBox QAbstractItemView {{"
+            f"  background-color: {popup_bg};"
+            f"  color: {popup_text};"
+            f"  selection-background-color: {header};"
+            f"  selection-color: white;"
+            f"}}"
+        )
+
     def _make_standard_combo(self, options: list, current_value: str, ci: int) -> QComboBox:
         """
         ComboBox standard avec fond coloré adapté au thème.
@@ -255,12 +268,7 @@ class ActionsTable(QWidget):
             f"QComboBox:focus {{"
             f"  border: 2px solid {header};"
             f"}}"
-            f"QComboBox QAbstractItemView {{"
-            f"  background-color: white;"
-            f"  color: #222222;"
-            f"  selection-background-color: {header};"
-            f"  selection-color: white;"
-            f"}}"
+            + self._popup_css(header)
         )
         return combo
 
@@ -305,12 +313,7 @@ class ActionsTable(QWidget):
             f"QComboBox:focus {{"
             f"  border: 2px solid {header};"
             f"}}"
-            f"QComboBox QAbstractItemView {{"
-            f"  background-color: white;"
-            f"  color: #222222;"
-            f"  selection-background-color: {header};"
-            f"  selection-color: white;"
-            f"}}"
+            + self._popup_css(header)
         )
         return combo
 
