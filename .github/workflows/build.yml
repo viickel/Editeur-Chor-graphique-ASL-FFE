@@ -1,15 +1,20 @@
-name: Build Executables
+name: Build Windows
+
+# Seule la compilation Windows est conservée : la compilation macOS ne
+# fonctionnait pas. Sous macOS (et Linux), on utilise les scripts
+# installer_macos.sh / installer_linux.sh qui créent un environnement virtuel.
 
 on:
   push:
-    branches: [ "main", "master" ]
+    branches: [ "main", "master", "V3" ]
+    tags: [ "v*" ]
+  pull_request:
+    branches: [ "main", "master", "V3" ]
+  workflow_dispatch:
 
 jobs:
-  build:
-    runs-on: ${{ matrix.os }}
-    strategy:
-      matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]
+  build-windows:
+    runs-on: windows-latest
 
     steps:
       - uses: actions/checkout@v4
@@ -17,27 +22,42 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.10'
+          python-version: '3.12'
 
-      - name: Install dependencies
+      - name: Install dependencies (versions figées)
         run: |
-          pip install -r choregraphie_editor/requirements.txt
-          pip install pyinstaller
+          python -m pip install --upgrade pip
+          pip install -r choregraphie_editor/requirements-build-windows.txt
 
       - name: Build with PyInstaller
-        run: |
-          cd choregraphie_editor
-          # On génère le dossier avec --onedir
-          pyinstaller --noconfirm --onedir --windowed --name "EditeurChore" main.py
-          
-          # Copie des fichiers dans le dossier '_internal'
-          # PyInstaller place les bibliothèques ici, c'est l'endroit idéal pour tes assets
-          cp OptionsMouvements.csv dist/EditeurChore/_internal/
-          cp dark.qss dist/EditeurChore/_internal/
-          cp light.qss dist/EditeurChore/_internal/
+        working-directory: choregraphie_editor
+        run: pyinstaller --noconfirm EditeurChoreASL.spec
 
-      - name: Upload Artifacts
+      - name: Copy editable CSV next to the executable
+        working-directory: choregraphie_editor
+        shell: pwsh
+        run: |
+          Copy-Item OptionsMouvements.csv dist/EditeurChore/
+          if (-not (Test-Path dist/EditeurChore/EditeurChore.exe)) { throw "EditeurChore.exe manquant" }
+
+      - name: Check DLL dependencies
+        run: python .github/scripts/check_windows_dlls.py choregraphie_editor/dist/EditeurChore
+
+      - name: Smoke test (l'exe doit démarrer puis quitter)
+        working-directory: choregraphie_editor/dist/EditeurChore
+        shell: pwsh
+        run: |
+          $env:QT_QPA_PLATFORM = "offscreen"
+          $p = Start-Process -FilePath .\EditeurChore.exe -ArgumentList "--selftest" -PassThru
+          if (-not $p.WaitForExit(90000)) {
+            Stop-Process -Id $p.Id -Force
+            throw "L'exécutable ne s'est pas terminé (erreur au démarrage ?)"
+          }
+          if ($p.ExitCode -ne 0) { throw "L'exécutable a échoué (code $($p.ExitCode))" }
+          Write-Host "Démarrage OK"
+
+      - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: build-${{ matrix.os }}
+          name: EditeurChore-windows
           path: choregraphie_editor/dist/EditeurChore/

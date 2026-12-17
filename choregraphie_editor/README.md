@@ -50,12 +50,14 @@ choregraphie_editor/
 ├── serialization/
 │   └── xml_serializer.py          ← Lecture/écriture XML (.chore)
 │
-├── ui/                            ← Fenêtres et dialogues
-│   ├── main_window.py             ← Fenêtre principale
-│   ├── dialog_combattants.py      ← Édition des combattants
-│   ├── dialog_assistants.py       ← Édition des assistants
-│   ├── dialog_phrases.py          ← Édition des phrases d'armes
-│   └── dialog_actions.py          ← Tableau des actions
+├── ui/                            ← Interface à onglets
+│   ├── main_window.py             ← Fenêtre principale (barre de fichier + onglets)
+│   ├── tab_projet.py              ← Onglet « Projet »
+│   ├── tab_participants.py        ← Onglets « Combattants » et « Assistants »
+│   ├── tab_choregraphie.py        ← Onglet « Chorégraphie » (légende, phrases, tableau)
+│   ├── actions_table.py           ← Tableau des actions (widget réutilisable)
+│   ├── fighter_legend.py          ← Cartes colorées des combattants
+│   └── combattant_colors.py       ← Palette de couleurs (clair / sombre)
 │
 └── export/
     └── pdf_exporter.py            ← Génération PDF (ReportLab)
@@ -87,16 +89,27 @@ Parade;Esquive;Zone 2
 
 ---
 
-## Créer un exécutable autonome (optionnel)
+## Créer l'exécutable Windows
 
-Pour distribuer l'application sans que les utilisateurs installent Python :
+Seule la compilation **Windows** est maintenue (la compilation macOS ne fonctionnait pas).
+Elle est faite automatiquement par GitHub Actions (`.github/workflows/build.yml`) à chaque
+push sur `master`, `main` ou `V3` ; l'exécutable est disponible dans l'onglet *Actions*
+(artefact `EditeurChore-windows`).
 
-```bash
-pip install pyinstaller
-pyinstaller --onefile --windowed --name "EditeurChore" main.py
+Pour compiler à la main, sous Windows, depuis ce dossier :
+
+```bat
+pip install -r requirements-build-windows.txt
+pyinstaller --noconfirm EditeurChoreASL.spec
+copy OptionsMouvements.csv dist\EditeurChore\
 ```
 
-L'exécutable sera dans le dossier `dist/`.
+L'exécutable est `dist\EditeurChore\EditeurChore.exe`. Le fichier `OptionsMouvements.csv`
+placé à côté de l'exe peut être modifié puis rechargé sans fermer le logiciel
+(menu *Outils › Recharger OptionsMouvements.csv* ou **F5**).
+
+**macOS / Linux** : pas d'exécutable, utiliser `installer_macos.sh` / `installer_linux.sh`
+à la racine du dépôt (création d'un environnement virtuel Python + lanceur).
 
 ---
 

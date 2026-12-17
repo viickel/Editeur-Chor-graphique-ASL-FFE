@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Palette de couleurs des combattants — partagée entre dialog_actions.py et pdf_exporter.py.
+Palette de couleurs des combattants — partagée entre actions_table.py et pdf_exporter.py.
 
 Chaque combattant se voit attribuer une couleur unique et cohérente
 dans toute l'application : tableau d'édition, légende, et export PDF.
@@ -139,6 +139,19 @@ def _is_dark_theme() -> bool:
     if app is None:
         return False
     return app.styleHints().colorScheme() == Qt.ColorScheme.Dark
+
+
+def get_popup_colors() -> tuple:
+    """
+    (fond, texte) de la liste déroulante qui s'ouvre sous une cellule du tableau.
+
+    Doit suivre le thème : Qt dessine ces éléments avec la couleur de texte
+    de la cellule (blanche en thème sombre). Un fond toujours blanc donnait
+    donc un texte blanc sur fond blanc en thème sombre.
+    """
+    if _is_dark_theme():
+        return "#16213e", "#e0e0e0"   # mêmes couleurs que les listes de dark.qss
+    return "#ffffff", "#222222"
 
 
 def get_palette(index: int) -> dict:

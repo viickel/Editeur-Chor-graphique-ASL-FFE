@@ -10,6 +10,7 @@ Le fichier CSV attend un en-tête "Main;Deplacement;Zone" (séparateur point-vir
 """
 
 import os
+import sys
 import csv
 from typing import List
 
@@ -42,7 +43,7 @@ class MouvementOptionsLoader:
     Charge et expose les options de mouvements depuis le fichier CSV.
 
     Les listes sont utilisées pour peupler les menus déroulants du tableau
-    d'édition des actions (dialog_actions.py).
+    d'édition des actions (ui/actions_table.py).
 
     Attributs
     ----------
@@ -62,7 +63,7 @@ class MouvementOptionsLoader:
         ----------
         base_dir : str | None
             Répertoire dans lequel chercher le fichier CSV.
-            Si None, utilise le dossier du script courant.
+            Si None, voir _default_base_dir().
         """
         self.mains: List[str] = []
         self.deplacements: List[str] = []
@@ -70,72 +71,118 @@ class MouvementOptionsLoader:
 
         # Déterminer le répertoire de base pour trouver le CSV
         if base_dir is None:
-            base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+            base_dir = self._default_base_dir()
 
         self._file_path = os.path.join(base_dir, OPTIONS_FILE_NAME)
         self._load_options()
 
+    @staticmethod
+    def _default_base_dir() -> str:
+        """
+        Dossier où se trouve OptionsMouvements.csv.
+
+        - Exécutable Windows (PyInstaller) : le dossier de EditeurChore.exe,
+          pour que l'utilisateur puisse modifier le CSV puis le recharger (F5).
+          Si le CSV n'y est pas mais existe dans « _internal », on utilise celui-là.
+        - Lancement depuis les sources (venv macOS / Linux) : le dossier choregraphie_editor.
+        """
+        if getattr(sys, "frozen", False):
+            exe_dir = os.path.dirname(os.path.abspath(sys.executable))
+            internal = getattr(sys, "_MEIPASS", exe_dir)
+            if (not os.path.exists(os.path.join(exe_dir, OPTIONS_FILE_NAME))
+                    and os.path.exists(os.path.join(internal, OPTIONS_FILE_NAME))):
+                return internal
+            return exe_dir
+        return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+    @property
+    def file_path(self) -> str:
+        """Chemin complet du fichier CSV utilisé (utile pour l'afficher à l'utilisateur)."""
+        return self._file_path
+
+    def _read_rows(self) -> list:
+        """
+        Lit le fichier CSV et retourne la liste de ses lignes.
+
+        Encodages essayés dans l'ordre :
+          1. UTF-8 (avec ou sans BOM)  - LibreOffice, éditeurs de texte
+          2. cp1252                    - Excel sous Windows en français
+        """
+        derniere_erreur = None
+        for encodage in ("utf-8-sig", "cp1252"):
+            try:
+                with open(self._file_path, encoding=encodage, newline="") as f:
+                    return list(csv.reader(f, delimiter=CSV_SEPARATOR))
+            except UnicodeDecodeError as e:
+                derniere_erreur = e
+        raise derniere_erreur
+
+    @staticmethod
+    def _parse_rows(rows: list) -> tuple:
+        """Extrait (mains, déplacements, zones). Lève ValueError si invalide."""
+        if not rows:
+            raise ValueError("Le fichier CSV est vide.")
+
+        headers = [h.strip() for h in rows[0]]
+        try:
+            idx_main = headers.index("Main")
+            idx_deplacement = headers.index("Deplacement")
+            idx_zone = headers.index("Zone")
+        except ValueError as e:
+            raise ValueError(
+                f"En-tête manquant dans '{OPTIONS_FILE_NAME}' : {e}. "
+                f"Attendu : Main;Deplacement;Zone"
+            )
+
+        mains, deplacements, zones = [], [], []
+        for row in rows[1:]:
+            if not row:
+                continue
+            for idx, cible in ((idx_main, mains),
+                               (idx_deplacement, deplacements),
+                               (idx_zone, zones)):
+                if idx < len(row):
+                    val = row[idx].strip()
+                    if val and val not in cible:
+                        cible.append(val)
+        return mains, deplacements, zones
+
     def _load_options(self) -> None:
-        """Charge les options depuis le fichier CSV, ou crée un fichier par défaut."""
-        # Si le fichier n'existe pas, créer le fichier par défaut
+        """Charge les options depuis le CSV (le crée par défaut s'il est absent)."""
         if not os.path.exists(self._file_path):
             self._create_default_options_file()
 
-        # Tenter de lire le fichier
         try:
-            with open(self._file_path, encoding="utf-8-sig", newline="") as f:
-                reader = csv.reader(f, delimiter=CSV_SEPARATOR)
-                rows = list(reader)
-
-            if not rows:
-                raise ValueError("Le fichier CSV est vide.")
-
-            # Lire les en-têtes (première ligne)
-            headers = [h.strip() for h in rows[0]]
-
-            # Trouver les indices des colonnes
-            try:
-                idx_main = headers.index("Main")
-                idx_deplacement = headers.index("Deplacement")
-                idx_zone = headers.index("Zone")
-            except ValueError as e:
-                raise ValueError(
-                    f"En-tête manquant dans '{OPTIONS_FILE_NAME}': {e}. "
-                    f"Attendu: Main;Deplacement;Zone"
-                )
-
-            # Réinitialiser les listes
-            self.mains.clear()
-            self.deplacements.clear()
-            self.zones.clear()
-
-            # Parcourir les lignes de données (à partir de la ligne 1)
-            for row in rows[1:]:
-                if not row:
-                    continue
-
-                # Colonne Main
-                if idx_main < len(row):
-                    val = row[idx_main].strip()
-                    if val and val not in self.mains:
-                        self.mains.append(val)
-
-                # Colonne Deplacement
-                if idx_deplacement < len(row):
-                    val = row[idx_deplacement].strip()
-                    if val and val not in self.deplacements:
-                        self.deplacements.append(val)
-
-                # Colonne Zone
-                if idx_zone < len(row):
-                    val = row[idx_zone].strip()
-                    if val and val not in self.zones:
-                        self.zones.append(val)
-
+            mains, deplacements, zones = self._parse_rows(self._read_rows())
         except Exception as e:
-            # En cas d'erreur de lecture, on charge les valeurs minimales
             print(f"[MouvementOptionsLoader] Erreur de chargement CSV : {e}")
             self._load_fallback_options()
+            return
+
+        self.mains = mains
+        self.deplacements = deplacements
+        self.zones = zones
+
+    def reload(self) -> tuple:
+        """
+        Relit le CSV à chaud, sans redémarrer le logiciel.
+
+        Un échec NE remplace PAS les options actuelles (elles sont conservées).
+        Retourne (succès: bool, message: str).
+        """
+        try:
+            if not os.path.exists(self._file_path):
+                raise FileNotFoundError(f"Fichier introuvable : {self._file_path}")
+            mains, deplacements, zones = self._parse_rows(self._read_rows())
+        except Exception as e:
+            return False, str(e)
+
+        self.mains = mains
+        self.deplacements = deplacements
+        self.zones = zones
+        return True, (
+            f"{len(mains)} mains, {len(deplacements)} déplacements, {len(zones)} zones"
+        )
 
     def _load_fallback_options(self) -> None:
         """Charge des options minimales codées en dur en cas d'échec du CSV."""

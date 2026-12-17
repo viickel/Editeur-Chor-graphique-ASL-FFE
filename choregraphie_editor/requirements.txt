@@ -1,11 +1,13 @@
 # ============================================================
-# Éditeur Chorégraphique ASL-FFE — V2
+# Éditeur Chorégraphique ASL-FFE — V3
 # Dépendances Python
 #
 # Installation :
 #   pip install -r requirements.txt
 #
 # Compatibilité : Python 3.10+  |  Windows · macOS · Linux
+# (Compilation Windows : versions figées dans requirements-build-windows.txt,
+#  utilisé par .github/workflows/build.yml)
 # ============================================================
 
 # Interface graphique multiplateforme (équivalent WinForms)
@@ -13,4 +15,3 @@ PyQt6>=6.5.0
 
 # Génération de PDF (équivalent iTextSharp)
 reportlab>=4.0.0
-pyinstaller

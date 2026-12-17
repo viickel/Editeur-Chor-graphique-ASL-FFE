@@ -1,4 +1,4 @@
-# Éditeur de Projet Chorégraphique V2.0 🕺⚔️
+# Éditeur de Projet Chorégraphique V3 🕺⚔️
 
 Bienvenue sur le dépôt officiel de l'Éditeur de Projet Chorégraphique. Cet outil vous permet de structurer, personnaliser et exporter vos chorégraphies et enchaînements (conçu pour les normes ASL-FFE, il reste parfaitement adaptable à l'escrime artistique).
 
@@ -12,9 +12,21 @@ Pour apprendre à utiliser l'éditeur, consultez notre guide détaillé :
 
 Vous pouvez récupérer la dernière version stable de l'Éditeur Chorégraphique ici :
 
-**[👉 Télécharger la version Windows / macOS](https://github.com/viickel/Editeur-Chor-graphique-ASL-FFE/releases/latest)**
+**[👉 Télécharger la version Windows](https://github.com/viickel/Editeur-Chor-graphique-ASL-FFE/releases/latest)**
 
-Cette nouvelle version est entièrement réécrite en Python pour offrir une expérience fluide sur Windows, macOS et Linux.
+Un exécutable est fourni **uniquement pour Windows**. Sous **macOS** et **Linux**, utilisez les scripts d'installation
+(`installer_macos.sh` / `installer_linux.sh`) qui créent un environnement Python et un lanceur.
+
+# 🆕 Quoi de neuf en V3 ?
+
+    Navigation par onglets : Projet, Combattants, Assistants et Chorégraphie dans une seule fenêtre (plus de fenêtres qui s'ouvrent les unes sur les autres).
+
+    Onglet Chorégraphie : à gauche les combattants avec le rappel de leur couleur, puis la liste des phrases d'armes avec les boutons Ajouter / Supprimer / Monter / Descendre ; à droite le tableau des actions.
+
+    Affichage de plusieurs phrases : Ctrl + clic ou Maj + clic dans la liste pour afficher plusieurs phrases à la suite dans le tableau (bouton « Afficher toutes les phrases »).
+
+    Rechargement du CSV à chaud : menu Outils › Recharger OptionsMouvements.csv (F5) ou bouton « ↻ Recharger le CSV », sans fermer le logiciel.
+
 # 🚀 Quoi de neuf en V2.0 ?
 
     Multi-OS : Fonctionne nativement sur Windows, macOS et Linux.
@@ -27,31 +39,21 @@ Cette nouvelle version est entièrement réécrite en Python pour offrir une exp
 
 # 📦 Installation et Lancement
 
-Le logiciel est portable : il n'y a aucune installation système à effectuer.
+    Windows : téléchargez l'archive EditeurChore-windows, extrayez-la puis double-cliquez sur EditeurChore.exe.
 
-    Téléchargement : Téléchargez la version correspondante à votre système (Windows, macOS ou Linux) depuis les Releases.
+    macOS : lancez ./installer_macos.sh depuis le dossier du dépôt, puis double-cliquez sur Lancer_Editeur.command.
 
-    Décompression : Extrayez le contenu de l'archive .zip dans le dossier de votre choix.
-
-    Lancement :
-
-        Windows : Double-cliquez sur EditeurChore.exe.
-
-        macOS : Double-cliquez sur EditeurChore. (Si macOS bloque l'ouverture, faites un clic droit sur l'icône > Ouvrir).
-
-        Linux : Rendez le fichier exécutable (chmod +x EditeurChore) puis lancez-le depuis votre terminal ou votre gestionnaire de fichiers.
+    Linux : lancez ./installer_linux.sh depuis le dossier du dépôt, puis utilisez l'entrée de menu ou lancer_chore.sh.
 
 # ⚙️ Personnalisation (Vos Mouvements)
 
 Vous souhaitez adapter les menus déroulants à vos besoins ? Rien de plus simple :
 
-    Ouvrez le dossier de l'application.
+    Windows : modifiez le fichier OptionsMouvements.csv situé à côté de EditeurChore.exe.
 
-    Naviguez dans le dossier _internal.
+    macOS / Linux : modifiez choregraphie_editor/OptionsMouvements.csv.
 
-    Modifiez le fichier OptionsMouvements.csv avec votre tableur préféré (Excel, Numbers, LibreOffice).
-
-    Enregistrez et relancez le logiciel : vos nouvelles options sont immédiatement prises en compte.
+    Enregistrez, puis dans le logiciel : menu Outils › Recharger OptionsMouvements.csv (ou F5). Inutile de fermer le logiciel.
 
 # ⚠️ Note : Si vous partagez vos fichiers .chore avec d'autres personnes, assurez-vous de leur transmettre également votre fichier CSV personnalisé pour que les données correspondent.
 
@@ -61,4 +63,4 @@ Pour vous guider pas à pas dans l'utilisation du logiciel, découvrez notre tut
 
 TOURNAGE EN COURS
 
-Cette version 2.0 est nouvelle. Si vous utilisez macOS ou Linux, n'hésitez pas à me faire un retour sur le fonctionnement du logiciel via les Issues du dépôt GitHub. Toute aide pour améliorer le code est la bienvenue !
+Cette version 3 est nouvelle. Si vous utilisez macOS ou Linux, n'hésitez pas à me faire un retour sur le fonctionnement du logiciel via les Issues du dépôt GitHub. Toute aide pour améliorer le code est la bienvenue !

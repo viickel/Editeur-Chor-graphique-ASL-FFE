@@ -3,26 +3,27 @@
 Fenêtre principale de l'éditeur chorégraphique.
 
 Équivalent de Form1.vb dans le projet VB.NET original.
-Gère l'affichage du projet, la sauvegarde/chargement XML,
-et l'ouverture des dialogues d'édition.
+
+Interface à onglets : Projet / Combattants / Assistants / Chorégraphie.
+Plus aucune fenêtre modale pour l'édition : tout se fait dans les onglets.
 """
 
 import os
 from PyQt6.QtWidgets import (
-    QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout,
-    QLabel, QLineEdit, QTextEdit, QPushButton, QListWidget,
-    QCheckBox, QComboBox, QGroupBox, QSplitter, QMessageBox,
-    QFileDialog, QStatusBar, QFrame, QSizePolicy
+    QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
+    QLabel, QPushButton, QComboBox, QGroupBox, QMessageBox,
+    QFileDialog, QStatusBar, QFrame, QTabWidget
 )
-from PyQt6.QtCore import Qt, pyqtSlot
-from PyQt6.QtGui import QCloseEvent, QAction
+from PyQt6.QtCore import Qt, pyqtSlot, QUrl
+from PyQt6.QtGui import QCloseEvent, QAction, QDesktopServices
 
 from models.projet_choregraphique import ProjetChoregraphique
 from serialization.xml_serializer import XmlSerializer
 from export.pdf_exporter import PdfExporter
-from ui.dialog_combattants import DialogCombattants
-from ui.dialog_assistants import DialogAssistants
-from ui.dialog_phrases import DialogPhrases
+from models.mouvement_options_loader import MouvementOptionsLoader
+from ui.tab_projet import TabProjet
+from ui.tab_participants import TabCombattants, TabAssistants
+from ui.tab_choregraphie import TabChoregraphie
 
 
 class MainWindow(QMainWindow):
@@ -52,35 +53,37 @@ class MainWindow(QMainWindow):
         # Charger un projet vide au démarrage
         self._new_project(confirm=False)
 
-        self.setMinimumSize(800, 600)
-        self.resize(900, 680)
+        self.setMinimumSize(1000, 640)
+        self.resize(1300, 760)
 
     # =========================================================================
     # CONSTRUCTION DE L'INTERFACE
     # =========================================================================
 
     def _build_ui(self) -> None:
-        """Construit tous les widgets de la fenêtre principale."""
-        # Widget central
+        """Barre de fichier + onglets + barre de statut."""
         central = QWidget()
         self.setCentralWidget(central)
         main_layout = QVBoxLayout(central)
         main_layout.setSpacing(8)
         main_layout.setContentsMargins(10, 10, 10, 10)
 
-        # --- Barre d'outils de fichier ---
         main_layout.addWidget(self._build_file_toolbar())
 
-        # --- Informations générales du projet ---
-        main_layout.addWidget(self._build_project_info_group())
+        # Liste des options (CSV) partagée par toute l'application, rechargeable à chaud
+        self._options = MouvementOptionsLoader()
 
-        # --- Zone d'intrigue + image ---
-        main_layout.addWidget(self._build_content_area(), stretch=2)
+        self.tabs = QTabWidget()
+        self.tab_projet = TabProjet()
+        self.tab_combattants = TabCombattants()
+        self.tab_assistants = TabAssistants()
+        self.tab_chore = TabChoregraphie(self._options)
+        self.tabs.addTab(self.tab_projet, "📋 Projet")
+        self.tabs.addTab(self.tab_combattants, "🥋 Combattants")
+        self.tabs.addTab(self.tab_assistants, "👥 Assistants")
+        self.tabs.addTab(self.tab_chore, "🎬 Chorégraphie")
+        main_layout.addWidget(self.tabs, stretch=1)
 
-        # --- Combattants + Assistants ---
-        main_layout.addWidget(self._build_participants_area(), stretch=1)
-
-        # --- Barre de statut ---
         self._status_bar = QStatusBar()
         self.setStatusBar(self._status_bar)
         self._status_bar.showMessage("Prêt")
@@ -121,111 +124,6 @@ class MainWindow(QMainWindow):
 
         return group
 
-    def _build_project_info_group(self) -> QGroupBox:
-        """Construit le groupe des informations générales du projet."""
-        group = QGroupBox("Informations du projet")
-        grid = QGridLayout(group)
-        grid.setSpacing(6)
-
-        # Titre
-        grid.addWidget(QLabel("Titre :"), 0, 0)
-        self.edit_titre = QLineEdit()
-        self.edit_titre.setPlaceholderText("Titre de la chorégraphie...")
-        grid.addWidget(self.edit_titre, 0, 1)
-
-        # Durée
-        grid.addWidget(QLabel("Durée :"), 0, 2)
-        self.edit_duree = QLineEdit()
-        self.edit_duree.setPlaceholderText("00m:00s")
-        self.edit_duree.setMaximumWidth(100)
-        grid.addWidget(self.edit_duree, 0, 3)
-
-        # Durée d'opposition
-        grid.addWidget(QLabel("Durée d'opposition :"), 0, 4)
-        self.edit_duree_opposition = QLineEdit()
-        self.edit_duree_opposition.setPlaceholderText("00m:00s")
-        self.edit_duree_opposition.setMaximumWidth(100)
-        grid.addWidget(self.edit_duree_opposition, 0, 5)
-
-        # Nom du club
-        grid.addWidget(QLabel("Club :"), 1, 0)
-        self.edit_nom_club = QLineEdit()
-        self.edit_nom_club.setPlaceholderText("Nom du club...")
-        grid.addWidget(self.edit_nom_club, 1, 1)
-
-        # Mouvement d'ensemble
-        self.chk_mouvement_ensemble = QCheckBox("Mouvement d'ensemble")
-        grid.addWidget(self.chk_mouvement_ensemble, 1, 2, 1, 2)
-
-        # Catégorie (calculée automatiquement)
-        self.lbl_categorie = QLabel("Catégorie : —")
-        self.lbl_categorie.setStyleSheet("font-weight: bold; color: #333;")
-        grid.addWidget(self.lbl_categorie, 1, 4, 1, 2)
-
-        grid.setColumnStretch(1, 3)
-
-        return group
-
-    def _build_content_area(self) -> QGroupBox:
-        """Construit la zone centrale : intrigue + bouton édition chorégraphie."""
-        group = QGroupBox("Contenu")
-        layout = QHBoxLayout(group)
-
-        # Zone d'intrigue
-        intrigue_layout = QVBoxLayout()
-        intrigue_layout.addWidget(QLabel("Information (intrigue, musiques ...) :"))
-        self.edit_intrigue = QTextEdit()
-        self.edit_intrigue.setPlaceholderText("Décrivez l'intrigue de la chorégraphie, les musiques et toutes les informations pertinentes...")
-        intrigue_layout.addWidget(self.edit_intrigue)
-        layout.addLayout(intrigue_layout, stretch=3)
-
-        # Panneau droit : bouton chorégraphie
-        right_layout = QVBoxLayout()
-        right_layout.setSpacing(8)
-
-        self.btn_editer_chore = QPushButton("Éditer la\nChorégraphie")
-        self.btn_editer_chore.setMinimumHeight(60)
-        self.btn_editer_chore.setMinimumWidth(160)
-        self.btn_editer_chore.setToolTip("Ouvrir l'éditeur de phrases d'armes et d'actions")
-        right_layout.addWidget(self.btn_editer_chore)
-        right_layout.addStretch()
-        layout.addLayout(right_layout, stretch=1)
-
-        return group
-
-    def _build_participants_area(self) -> QSplitter:
-        """Construit la zone des participants (combattants + assistants) en deux panneaux."""
-        splitter = QSplitter(Qt.Orientation.Horizontal)
-
-        # --- Panneau Combattants ---
-        combattants_group = QGroupBox("Combattants / Chorégraphe")
-        c_layout = QVBoxLayout(combattants_group)
-
-        self.list_combattants = QListWidget()
-        self.list_combattants.setAlternatingRowColors(True)
-        c_layout.addWidget(self.list_combattants)
-
-        self.btn_edit_combattants = QPushButton("Éditer les combattants")
-        c_layout.addWidget(self.btn_edit_combattants)
-
-        splitter.addWidget(combattants_group)
-
-        # --- Panneau Assistants ---
-        assistants_group = QGroupBox("Assistants/Figurants")
-        a_layout = QVBoxLayout(assistants_group)
-
-        self.list_assistants = QListWidget()
-        self.list_assistants.setAlternatingRowColors(True)
-        a_layout.addWidget(self.list_assistants)
-
-        self.btn_edit_assistants = QPushButton("Éditer les assistants")
-        a_layout.addWidget(self.btn_edit_assistants)
-
-        splitter.addWidget(assistants_group)
-        splitter.setSizes([450, 450])
-
-        return splitter
-
     def _build_menu(self) -> None:
         """Construit la barre de menus."""
         menubar = self.menuBar()
@@ -262,6 +160,16 @@ class MainWindow(QMainWindow):
         action_quitter.triggered.connect(self.close)
         menu_fichier.addAction(action_quitter)
 
+        # Menu Outils
+        menu_outils = menubar.addMenu("Outils")
+        action_reload = QAction("Recharger OptionsMouvements.csv", self)
+        action_reload.setShortcut("F5")
+        action_reload.triggered.connect(self._on_reload_csv)
+        menu_outils.addAction(action_reload)
+        action_open_csv = QAction("Ouvrir OptionsMouvements.csv…", self)
+        action_open_csv.triggered.connect(self._on_open_csv)
+        menu_outils.addAction(action_open_csv)
+
         # Menu Aide
         menu_aide = menubar.addMenu("Aide")
         action_a_propos = QAction("À propos", self)
@@ -270,25 +178,19 @@ class MainWindow(QMainWindow):
 
     def _connect_signals(self) -> None:
         """Connecte les signaux des widgets à leurs slots."""
-        # Boutons de fichier
         self.btn_new.clicked.connect(self._on_new)
         self.btn_open.clicked.connect(self._on_open)
         self.btn_save.clicked.connect(self._on_save)
         self.btn_save_as.clicked.connect(self._on_save_as)
         self.btn_generate_pdf.clicked.connect(self._on_generate_pdf)
 
-        # Boutons d'édition
-        self.btn_editer_chore.clicked.connect(self._on_edit_choreographie)
-        self.btn_edit_combattants.clicked.connect(self._on_edit_combattants)
-        self.btn_edit_assistants.clicked.connect(self._on_edit_assistants)
-
-        # Champs de saisie → marquer le projet comme modifié
-        self.edit_titre.textChanged.connect(self._on_field_changed)
-        self.edit_intrigue.textChanged.connect(self._on_field_changed)
-        self.edit_duree.textChanged.connect(self._on_field_changed)
-        self.edit_duree_opposition.textChanged.connect(self._on_field_changed)
-        self.edit_nom_club.textChanged.connect(self._on_field_changed)
-        self.chk_mouvement_ensemble.toggled.connect(self._on_ensemble_toggled)
+        # Tout changement dans un onglet → projet « modifié »
+        for tab in (self.tab_projet, self.tab_combattants, self.tab_assistants, self.tab_chore):
+            tab.modified.connect(self.mark_as_dirty)
+        self.tab_combattants.modified.connect(self.tab_projet.update_categorie)
+        self.tab_projet.modified.connect(self._update_title)
+        self.tab_chore.reload_csv_requested.connect(self._on_reload_csv)
+        self.tabs.currentChanged.connect(self._on_tab_changed)
 
     # =========================================================================
     # GESTION DE L'ÉTAT DU PROJET
@@ -366,93 +268,56 @@ class MainWindow(QMainWindow):
         self.setWindowTitle(titre)
 
     def _update_categorie(self) -> None:
-        """Met à jour l'affichage de la catégorie (calculée automatiquement)."""
-        # Récupérer l'état de la checkbox avant de calculer
-        self._current_projet.is_mouvement_ensemble = self.chk_mouvement_ensemble.isChecked()
-        categorie = self._current_projet.calculer_categorie()
-        self.lbl_categorie.setText(f"Catégorie : {categorie}")
-
-        # Afficher/masquer la checkbox selon le nombre de combattants
-        nb = len(self._current_projet.liste_combattants)
-        self.chk_mouvement_ensemble.setVisible(nb > 2)
+        self.tab_projet.update_categorie()
 
     # =========================================================================
     # MISE À JOUR DE L'INTERFACE ↔ DONNÉES
     # =========================================================================
 
     def _refresh_ui(self) -> None:
-        """
-        Rafraîchit tous les contrôles de l'interface avec les données du projet courant.
-        Équivalent de DisplayCurrentProjectData() dans Form1.vb.
-        """
-        # Bloquer les signaux pour éviter de déclencher _on_field_changed
-        for widget in [self.edit_titre, self.edit_duree,
-                       self.edit_duree_opposition, self.edit_nom_club]:
-            widget.blockSignals(True)
-        self.edit_intrigue.blockSignals(True)
-        self.chk_mouvement_ensemble.blockSignals(True)
-
-        self.edit_titre.setText(self._current_projet.titre)
-        self.edit_intrigue.setPlainText(self._current_projet.intrigue)
-        self.edit_duree.setText(self._current_projet.duree)
-        self.edit_duree_opposition.setText(self._current_projet.duree_opposition)
-        self.edit_nom_club.setText(self._current_projet.nom_du_club)
-        self.chk_mouvement_ensemble.setChecked(self._current_projet.is_mouvement_ensemble)
-
-        # Rétablir les signaux
-        for widget in [self.edit_titre, self.edit_duree,
-                       self.edit_duree_opposition, self.edit_nom_club]:
-            widget.blockSignals(False)
-        self.edit_intrigue.blockSignals(False)
-        self.chk_mouvement_ensemble.blockSignals(False)
-
-        # Listes des participants
-        self._refresh_combattants_list()
-        self._refresh_assistants_list()
-
-        # Catégorie
-        self._update_categorie()
-
-    def _refresh_combattants_list(self) -> None:
-        """Rafraîchit la liste des combattants dans le widget."""
-        self.list_combattants.clear()
-        for c in self._current_projet.liste_combattants:
-            self.list_combattants.addItem(str(c))
-
-    def _refresh_assistants_list(self) -> None:
-        """Rafraîchit la liste des assistants dans le widget."""
-        self.list_assistants.clear()
-        for a in self._current_projet.liste_assistants:
-            self.list_assistants.addItem(str(a))
+        """Affiche le projet courant dans tous les onglets."""
+        self.tab_projet.load(self._current_projet)
+        self.tab_combattants.load(self._current_projet)
+        self.tab_assistants.load(self._current_projet)
+        self.tab_chore.load(self._current_projet)
 
     def _collect_ui_data(self) -> None:
-        """
-        Collecte les données de l'interface et les écrit dans le projet courant.
-        Équivalent de UpdateCurrentProjectDataFromUI() dans Form1.vb.
-        """
-        self._current_projet.titre = self.edit_titre.text()
-        self._current_projet.intrigue = self.edit_intrigue.toPlainText()
-        self._current_projet.duree = self.edit_duree.text()
-        self._current_projet.duree_opposition = self.edit_duree_opposition.text()
-        self._current_projet.nom_du_club = self.edit_nom_club.text()
-        self._current_projet.is_mouvement_ensemble = self.chk_mouvement_ensemble.isChecked()
+        """Les onglets écrivent directement dans le projet ; on finalise les champs du projet."""
+        self.tab_projet.collect()
         self._current_projet.calculer_categorie()
 
     # =========================================================================
     # SLOTS — Événements de l'interface
     # =========================================================================
 
-    @pyqtSlot()
-    def _on_field_changed(self) -> None:
-        """Appelé à chaque modification d'un champ de saisie."""
-        self.mark_as_dirty()
+    @pyqtSlot(int)
+    def _on_tab_changed(self, index: int) -> None:
+        """Les onglets dépendent les uns des autres (combattants → colonnes du tableau)."""
+        self.tab_projet.update_categorie()
+        if self.tabs.widget(index) is self.tab_chore:
+            self.tab_chore.refresh_all()
 
-    @pyqtSlot(bool)
-    def _on_ensemble_toggled(self, checked: bool) -> None:
-        """Appelé quand la checkbox 'Mouvement d'ensemble' change."""
-        self._current_projet.is_mouvement_ensemble = checked
-        self._update_categorie()
-        self.mark_as_dirty()
+    @pyqtSlot()
+    def _on_reload_csv(self) -> None:
+        """Relit OptionsMouvements.csv à chaud et met à jour les listes déroulantes."""
+        ok, msg = self._options.reload()
+        if ok:
+            self.tab_chore.rebuild_table()
+            self._status_bar.showMessage(f"CSV rechargé : {msg}.")
+        else:
+            QMessageBox.warning(
+                self, "Rechargement impossible",
+                f"Le fichier n'a pas pu être relu :\n{msg}\n\n"
+                "Les options précédentes sont conservées.\n"
+                f"Fichier : {self._options.file_path}")
+
+    @pyqtSlot()
+    def _on_open_csv(self) -> None:
+        """Ouvre le CSV dans l'application associée (tableur) pour le modifier."""
+        if not QDesktopServices.openUrl(QUrl.fromLocalFile(self._options.file_path)):
+            QMessageBox.information(
+                self, "Ouvrir le CSV",
+                f"Impossible d'ouvrir automatiquement le fichier.\nIl se trouve ici :\n{self._options.file_path}")
 
     @pyqtSlot()
     def _on_new(self) -> None:
@@ -591,33 +456,6 @@ class MainWindow(QMainWindow):
             )
 
     @pyqtSlot()
-    def _on_edit_combattants(self) -> None:
-        """Ouvre le dialogue d'édition des combattants."""
-        dialog = DialogCombattants(self._current_projet.liste_combattants, parent=self)
-        if dialog.exec():
-            self._current_projet.liste_combattants = dialog.get_liste()
-            self._refresh_combattants_list()
-            self._update_categorie()
-            self.mark_as_dirty()
-
-    @pyqtSlot()
-    def _on_edit_assistants(self) -> None:
-        """Ouvre le dialogue d'édition des assistants."""
-        dialog = DialogAssistants(self._current_projet.liste_assistants, parent=self)
-        if dialog.exec():
-            self._current_projet.liste_assistants = dialog.get_liste()
-            self._refresh_assistants_list()
-            self.mark_as_dirty()
-
-    @pyqtSlot()
-    def _on_edit_choreographie(self) -> None:
-        """Ouvre le dialogue d'édition des phrases d'armes."""
-        self._collect_ui_data()
-        dialog = DialogPhrases(self._current_projet, parent=self)
-        if dialog.exec():
-            self.mark_as_dirty()
-
-    @pyqtSlot()
     def _on_about(self) -> None:
         """Affiche la boîte de dialogue À propos."""
         QMessageBox.about(
@@ -625,11 +463,11 @@ class MainWindow(QMainWindow):
             "À propos — Éditeur Chorégraphique ASL-FFE",
             "<h3>Éditeur Chorégraphique ASL-FFE</h3>"
             "<p><b>Auteur : Vincent Thivolle de l'académie de la force de Metz</b></p>"
-            "<p><b>Version 2.0</b> — Python / PyQt6</p>"
-            "<p>Migration multiplateforme de l'éditeur VB.NET original.</p>"
-            "<p>Compatible Windows, macOS et Linux.</p>"
-            "<p>Les fichiers <code>.chore</code> (XML) créés avec la V1 "
-            "sont entièrement compatibles avec cette V2.</p>"
+            "<p><b>Version 3.0</b> — interface à onglets — Python / PyQt6</p>"
+            "<p>Exécutable fourni pour Windows ; macOS et Linux via le script "
+            "d'installation (environnement virtuel Python).</p>"
+            "<p>Les fichiers <code>.chore</code> (XML) des versions précédentes "
+            "restent entièrement compatibles.</p>"
             "<hr>"
             "<p><small>ASL-FFE — Escrime Artistique</small></p>",
         )
