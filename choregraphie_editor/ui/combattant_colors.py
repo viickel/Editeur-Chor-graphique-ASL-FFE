@@ -13,6 +13,8 @@ Deux variantes de chaque couleur sont définies :
 Le module détecte automatiquement le thème actif via l'application Qt.
 """
 
+import re
+
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QApplication
 from PyQt6.QtCore import Qt
@@ -154,63 +156,154 @@ def get_popup_colors() -> tuple:
     return "#ffffff", "#222222"
 
 
-def get_palette(index: int) -> dict:
-    """
-    Retourne toute la palette de couleurs pour le combattant à l'index donné.
-    Tourne en boucle si plus de 8 combattants.
-    """
-    return PALETTE[index % len(PALETTE)]
+# ---------------------------------------------------------------------------
+# Couleurs personnalisées (V3)
+#
+# Une « clé de couleur » est soit un entier (index dans PALETTE : couleur
+# automatique), soit une chaîne « #RRGGBB » (couleur choisie par l'utilisateur
+# pour un combattant). Toutes les fonctions get_* acceptent l'une ou l'autre.
+# ---------------------------------------------------------------------------
+_HEX_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
+_derived_cache: dict = {}
 
 
-def get_bg(index: int) -> str:
+def is_valid_color(value) -> bool:
+    return isinstance(value, str) and bool(_HEX_RE.match(value))
+
+
+def color_keys(combattants) -> dict:
     """
-    Retourne la couleur de fond hex adaptée au thème actif.
-    Thème clair → pastel,  thème sombre → sombre saturé.
+    ID combattant → clé de couleur.
+    Couleur personnalisée si définie, sinon index de palette (combattants triés
+    par ID, comme avant : les couleurs automatiques ne changent pas).
     """
-    p = get_palette(index)
+    combattants = list(combattants)
+    index = {cid: i for i, cid in enumerate(sorted(c.id for c in combattants))}
+    keys = {}
+    for c in combattants:
+        couleur = getattr(c, "couleur", "")
+        keys[c.id] = couleur.upper() if is_valid_color(couleur) else index[c.id]
+    return keys
+
+
+def preset_colors() -> list:
+    """(nom, couleur principale) des teintes prédéfinies, pour le choix rapide."""
+    return [(p["name"], p["light_header"]) for p in PALETTE]
+
+
+def _rgb(hex_color: str) -> tuple:
+    h = hex_color.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def _hex(rgb) -> str:
+    return "#{:02X}{:02X}{:02X}".format(*(max(0, min(255, round(v))) for v in rgb))
+
+
+def _mix(rgb, other, t: float) -> tuple:
+    return tuple(a + (b - a) * t for a, b in zip(rgb, other))
+
+
+def luminance(hex_color: str) -> float:
+    """Luminance relative (0 = noir, 1 = blanc), formule WCAG."""
+    def lin(v):
+        v /= 255
+        return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+    r, g, b = (lin(v) for v in _rgb(hex_color))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def _derive(base_hex: str) -> dict:
+    """Construit les variantes clair / sombre / PDF à partir d'une couleur choisie."""
+    for p in PALETTE:                                  # teinte prédéfinie : valeurs soignées
+        if p["light_header"].upper() == base_hex.upper():
+            return p
+    base = _rgb(base_hex)
+    black, white = (0, 0, 0), (255, 255, 255)
+
+    header = base                                       # assez foncé pour un badge texte blanc
+    while luminance(_hex(header)) > 0.30:
+        header = _mix(header, black, 0.15)
+    text = _mix(base, black, 0.55)                      # texte foncé lisible sur fond pastel
+    while luminance(_hex(text)) > 0.08:
+        text = _mix(text, black, 0.2)
+    dark_header = base                                  # assez vif pour ressortir sur fond sombre
+    while luminance(_hex(dark_header)) < 0.15:
+        dark_header = _mix(dark_header, white, 0.2)
+    light_bg = _hex(_mix(base, white, 0.80))
+    return {
+        "name":         "Personnalisée",
+        "light_bg":     light_bg,
+        "light_header": _hex(header),
+        "light_text":   _hex(text),
+        "dark_bg":      _hex(_mix(base, black, 0.78)),
+        "dark_header":  _hex(dark_header),
+        "dark_text":    "#ffffff",
+        "pdf_bg":       light_bg,
+        "pdf_header":   _hex(header),
+        "pdf_text":     _hex(text),
+    }
+
+
+def get_palette(key) -> dict:
+    """
+    Toutes les variantes de couleur pour une clé (index de palette ou « #RRGGBB »).
+    Un index tourne en boucle s'il y a plus de 8 combattants.
+    """
+    if isinstance(key, str) and is_valid_color(key):
+        if key not in _derived_cache:
+            _derived_cache[key] = _derive(key)
+        return _derived_cache[key]
+    return PALETTE[(key if isinstance(key, int) else 0) % len(PALETTE)]
+
+
+def get_bg(key) -> str:
+    """Couleur de fond adaptée au thème actif (clair → pastel, sombre → sombre saturé)."""
+    p = get_palette(key)
     return p["dark_bg"] if _is_dark_theme() else p["light_bg"]
 
 
-def get_header(index: int) -> str:
-    """Retourne la couleur d'en-tête hex adaptée au thème actif."""
-    p = get_palette(index)
+def get_header(key) -> str:
+    """Couleur d'en-tête / badge adaptée au thème actif."""
+    p = get_palette(key)
     return p["dark_header"] if _is_dark_theme() else p["light_header"]
 
 
-def get_text(index: int) -> str:
-    """
-    Retourne la couleur de texte hex adaptée au thème actif.
-    En thème sombre, toujours blanc sur fond sombre.
-    """
-    p = get_palette(index)
+def get_text(key) -> str:
+    """Couleur de texte adaptée au thème actif (blanc en thème sombre)."""
+    p = get_palette(key)
     return p["dark_text"] if _is_dark_theme() else p["light_text"]
 
 
-def qt_bg(index: int) -> QColor:
-    """Retourne la couleur de fond (QColor) adaptée au thème actif."""
-    return QColor(get_bg(index))
+def get_pdf_colors(key) -> dict:
+    """Couleurs du PDF (toujours la variante claire : le PDF est imprimé)."""
+    p = get_palette(key)
+    return {"name": p["name"], "bg": p["pdf_bg"], "header": p["pdf_header"], "text": p["pdf_text"]}
 
 
-def qt_header(index: int) -> QColor:
-    """Retourne la couleur d'en-tête (QColor) adaptée au thème actif."""
-    return QColor(get_header(index))
+def qt_bg(key) -> QColor:
+    return QColor(get_bg(key))
 
 
-def qt_text(index: int) -> QColor:
-    """Retourne la couleur de texte (QColor) adaptée au thème actif."""
-    return QColor(get_text(index))
+def qt_header(key) -> QColor:
+    return QColor(get_header(key))
 
 
-def badge_style(index: int) -> str:
+def qt_text(key) -> QColor:
+    return QColor(get_text(key))
+
+
+def badge_style(index) -> str:
     """
     Retourne un stylesheet Qt pour un badge coloré (étiquette ID combattant).
     Toujours fond coloré + texte blanc pour garantir la lisibilité
     en thème clair ET sombre.
     """
     header = get_header(index)
+    fg = "#000000" if luminance(header) > 0.45 else "white"
     return (
         f"background-color: {header}; "
-        f"color: white; "
+        f"color: {fg}; "
         f"border-radius: 8px; "
         f"padding: 2px 8px; "
         f"font-weight: bold; "

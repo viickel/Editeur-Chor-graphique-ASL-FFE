@@ -33,20 +33,9 @@ from models.action import Action
 from models.combattant import Combattant
 
 
-# ---------------------------------------------------------------------------
-# Palette de couleurs globale de l'application (identique à combattant_colors.py)
-# Utilisée aussi bien pour l'interface Qt que pour le PDF ReportLab.
-# ---------------------------------------------------------------------------
-PALETTE = [
-    {"name": "Bleu",   "bg": "#D6EAF8", "header": "#2E86C1", "text": "#1A5276"},
-    {"name": "Vert",   "bg": "#D5F5E3", "header": "#1E8449", "text": "#145A32"},
-    {"name": "Rouge",  "bg": "#FDEDEC", "header": "#CB4335", "text": "#7B241C"},
-    {"name": "Jaune",  "bg": "#FEF9E7", "header": "#B7950B", "text": "#7D6608"},
-    {"name": "Violet", "bg": "#F4ECF7", "header": "#7D3C98", "text": "#4A235A"},
-    {"name": "Orange", "bg": "#FDEBD0", "header": "#CA6F1E", "text": "#784212"},
-    {"name": "Cyan",   "bg": "#E8F8F5", "header": "#117A65", "text": "#0E6655"},
-    {"name": "Gris",   "bg": "#F2F3F4", "header": "#616A6B", "text": "#2C3E50"},
-]
+# Couleurs des combattants : mêmes que l'interface (automatiques ou choisies
+# dans l'onglet « Combattants »), variante claire car le PDF est imprimé.
+from ui.combattant_colors import color_keys, get_pdf_colors
 
 # Couleurs générales du document (non liées aux combattants)
 C_TITRE      = colors.HexColor("#1a1a1a")
@@ -59,9 +48,9 @@ C_PAIR       = colors.HexColor("#f8f9fa")
 SEUIL_ACTIONS = 8
 
 
-def _pal(index: int) -> dict:
-    """Retourne la palette du combattant à l'index donné (boucle si > 8)."""
-    return PALETTE[index % len(PALETTE)]
+def _pal(key) -> dict:
+    """Couleurs PDF (name, bg, header, text) d'une clé de couleur de combattant."""
+    return get_pdf_colors(key)
 
 
 def _rc(hex_color: str) -> colors.HexColor:
@@ -102,8 +91,7 @@ class PdfExporter:
 
         # Construire le mapping ID combattant → index palette
         # Trié par ID pour garantir la cohérence avec l'interface Qt
-        sorted_ids = sorted(c.id for c in projet.liste_combattants)
-        color_map: dict[int, int] = {cid: i for i, cid in enumerate(sorted_ids)}
+        color_map: dict = color_keys(projet.liste_combattants)
 
         doc = SimpleDocTemplate(
             output_path,
@@ -244,7 +232,8 @@ class PdfExporter:
             ci = color_map.get(c.id, 0)
             p = _pal(ci)
             data.append([
-                f"● {p['name']}",     # Colonne couleur (pastille + nom couleur)
+                # Colonne couleur (pastille + nom) ; couleur personnalisée : case colorée seule
+                f"● {p['name']}" if p["name"] != "Personnalisée" else "",
                 c.prenom,
                 c.nom,
                 c.numero_licence or "—",

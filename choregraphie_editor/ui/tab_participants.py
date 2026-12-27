@@ -9,15 +9,33 @@ la dernière valeur valide est conservée et le champ est surligné.
 
 from PyQt6.QtWidgets import (
     QWidget, QHBoxLayout, QVBoxLayout, QFormLayout, QListWidget, QLineEdit,
-    QCheckBox, QPushButton, QLabel, QGroupBox, QMessageBox,
+    QCheckBox, QPushButton, QLabel, QGroupBox, QMessageBox, QToolButton, QMenu,
+    QColorDialog,
 )
 from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtGui import QColor, QPixmap, QIcon, QPainter
 
 from models.combattant import Combattant
 from models.assistant import Assistant
 from models.projet_choregraphique import ProjetChoregraphique
+from ui.combattant_colors import (
+    color_keys, get_palette, preset_colors, is_valid_color,
+)
 
 _ERR = "border: 1px solid #e53935;"
+
+
+def _swatch(hex_color: str, size: int = 16) -> QIcon:
+    """Petit carré de couleur pour les boutons et menus."""
+    pix = QPixmap(size, size)
+    pix.fill(Qt.GlobalColor.transparent)
+    p = QPainter(pix)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    p.setPen(QColor("#555555"))
+    p.setBrush(QColor(hex_color))
+    p.drawRoundedRect(1, 1, size - 2, size - 2, 3, 3)
+    p.end()
+    return QIcon(pix)
 
 
 class _TabListeFiche(QWidget):
@@ -183,11 +201,74 @@ class TabCombattants(_TabListeFiche):
         self.e_lic = self._text_field("numero_licence", "Numéro de licence FFE...")
         self.chk_cap = QCheckBox("Capitaine / chorégraphe")
         self.chk_cap.toggled.connect(self._cap_toggled)
+
+        # Couleur : tableau, légende et PDF
+        self.btn_color = QToolButton()
+        self.btn_color.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self.btn_color.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        self.btn_color.setMinimumWidth(200)
+        self.btn_color.setToolTip("Couleur du combattant dans le tableau, la légende et le PDF")
+        menu = QMenu(self.btn_color)
+        for nom, hex_color in preset_colors():
+            act = menu.addAction(_swatch(hex_color), nom)
+            act.triggered.connect(lambda _=False, h=hex_color: self._set_color(h))
+        menu.addSeparator()
+        menu.addAction("Autre couleur...").triggered.connect(self._choose_custom_color)
+        menu.addAction("Automatique").triggered.connect(lambda: self._set_color(""))
+        self.btn_color.setMenu(menu)
+        self.lbl_color_warn = QLabel("")
+        self.lbl_color_warn.setStyleSheet("color: #e67e22;")
+        self.lbl_color_warn.setWordWrap(True)
+        color_row = QVBoxLayout()
+        color_row.setSpacing(2)
+        color_row.addWidget(self.btn_color, alignment=Qt.AlignmentFlag.AlignLeft)
+        color_row.addWidget(self.lbl_color_warn)
         self.form.addRow("ID (auto) :", self.lbl_id)
         self.form.addRow("Nom * :", self.e_nom)
         self.form.addRow("Prénom * :", self.e_prenom)
         self.form.addRow("Licence :", self.e_lic)
         self.form.addRow("Capitaine :", self.chk_cap)
+        self.form.addRow("Couleur :", color_row)
+
+    # -- couleur -----------------------------------------------------------
+    def _set_color(self, hex_color: str) -> None:
+        it = self.current_item()
+        if it is None:
+            return
+        it.couleur = hex_color.upper() if is_valid_color(hex_color) else ""
+        self._show_color(it)
+        self._item_edited()
+
+    def _choose_custom_color(self) -> None:
+        it = self.current_item()
+        if it is None:
+            return
+        key = color_keys(self._items()).get(it.id, 0)
+        depart = QColor(get_palette(key)["light_header"])
+        couleur = QColorDialog.getColor(depart, self, f"Couleur de {it.prenom} {it.nom}")
+        if couleur.isValid():
+            self._set_color(couleur.name())
+
+    def _show_color(self, c) -> None:
+        if c is None:
+            self.btn_color.setIcon(QIcon())
+            self.btn_color.setText("—")
+            self.lbl_color_warn.setText("")
+            return
+        keys = color_keys(self._items())
+        pal = get_palette(keys.get(c.id, 0))
+        principale = pal["light_header"]
+        if c.couleur:
+            nom = pal["name"] if pal["name"] != "Personnalisée" else f"Personnalisée {principale}"
+        else:
+            nom = f"{pal['name']} (automatique)"
+        self.btn_color.setIcon(_swatch(principale))
+        self.btn_color.setText(nom)
+        # Même couleur qu'un autre combattant ? (difficile à distinguer dans le tableau)
+        doublons = [f"{o.prenom} {o.nom}" for o in self._items()
+                    if o is not c and get_palette(keys.get(o.id, 0))["light_header"] == principale]
+        self.lbl_color_warn.setText(
+            f"Même couleur que : {', '.join(doublons)}" if doublons else "")
 
     def _cap_toggled(self, v: bool):
         if self._loading:
@@ -205,12 +286,14 @@ class TabCombattants(_TabListeFiche):
             for e in (self.e_nom, self.e_prenom, self.e_lic):
                 e.clear()
             self.chk_cap.setChecked(False)
+            self._show_color(None)
             return
         self.lbl_id.setText(str(c.id))
         self.e_nom.setText(c.nom)
         self.e_prenom.setText(c.prenom)
         self.e_lic.setText(c.numero_licence)
         self.chk_cap.setChecked(c.capitaine)
+        self._show_color(c)
 
     def _new_item(self):
         # Même règle qu'avant : max(ID) + 1

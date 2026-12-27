@@ -209,6 +209,7 @@ class XmlSerializer:
             prenom=_text(node, "Prenom"),
             numero_licence=_text(node, "NumeroLicence"),
             capitaine=_bool(node, "Capitaine", False),
+            couleur=_text(node, "Couleur").strip(),
         )
 
     @classmethod
@@ -340,6 +341,10 @@ class XmlSerializer:
         _set(node, "Prenom", c.prenom)
         _set(node, "NumeroLicence", c.numero_licence)
         _set(node, "Capitaine", str(c.capitaine).lower())
+        # V3 : écrit seulement si une couleur est choisie (fichier identique sinon ;
+        # les versions précédentes ignorent cette balise).
+        if getattr(c, "couleur", ""):
+            _set(node, "Couleur", c.couleur)
 
     @classmethod
     def _serialize_assistant(cls, parent: ET.Element, a: Assistant) -> None:

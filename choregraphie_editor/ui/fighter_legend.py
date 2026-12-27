@@ -21,13 +21,13 @@ from PyQt6.QtWidgets import (
 from PyQt6.QtCore import Qt, pyqtSignal
 
 from models.combattant import Combattant
-from ui.combattant_colors import get_bg, get_header, get_text, badge_style
+from ui.combattant_colors import get_bg, get_header, get_text, badge_style, color_keys
 
 
 class _FighterCard(QFrame):
     clicked = pyqtSignal(int, bool)          # (id, ajout avec Ctrl)
 
-    def __init__(self, combattant: Combattant, ci: int, position: int, parent=None):
+    def __init__(self, combattant: Combattant, ci, position: int, parent=None):
         super().__init__(parent)
         self.cid = combattant.id
         self._ci = ci
@@ -126,10 +126,11 @@ class FighterLegend(QGroupBox):
                       "Ctrl+clic : en ajouter un autre.</i></small>")
         hint.setWordWrap(True)
         self._layout.addWidget(hint)
-        color_index = {cid: i for i, cid in enumerate(sorted(c.id for c in combattants))}
+        color_index = color_keys(combattants)
         for pos, c in enumerate(combattants, start=1):
             card = _FighterCard(c, color_index[c.id], pos)
             card.clicked.connect(self.fighter_clicked.emit)
+            card.setMinimumHeight(card.sizeHint().height())   # pas de carte écrasée
             self._cards.append(card)
             self._layout.addWidget(card)
 

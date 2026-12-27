@@ -31,6 +31,8 @@ Un exécutable est fourni **uniquement pour Windows**. Sous **macOS** et **Linux
 
     Filtre de colonnes : la ligne « Colonnes » au-dessus du tableau masque une colonne pour tous les combattants (Main G, Cible, Commentaire…) ; le bouton « Colonnes » de chaque carte règle les colonnes d'un seul combattant (ex. une personne qui ne fait que de la main droite). Ces filtres ne changent que l'affichage : rien n'est supprimé ni enregistré dans le fichier .chore.
 
+    Couleurs des combattants personnalisables : onglet Combattants › Couleur (8 teintes prédéfinies, « Autre couleur... » pour n'importe quelle couleur, ou « Automatique »). La couleur est utilisée dans le tableau, la légende et le PDF, en thème clair comme sombre ; un avertissement signale deux combattants de même couleur. Elle est enregistrée dans le fichier .chore (balise ignorée par la V2, qui reprend alors les couleurs automatiques).
+
     Tableau façon tableur, utilisable au clavier : flèches / Tab pour se déplacer, Entrée ou F2 pour ouvrir la liste, ou taper directement pour chercher (« quar » → Quarte), Suppr pour vider, Ctrl+C / Ctrl+V pour copier des cases, Ctrl+Z pour annuler, Inser pour ajouter une action, Ctrl+Suppr pour la supprimer, Alt+Haut / Alt+Bas pour la déplacer. Liste complète des raccourcis : menu Aide › Raccourcis clavier (F1).
 
 # 🚀 Quoi de neuf en V2.0 ?
