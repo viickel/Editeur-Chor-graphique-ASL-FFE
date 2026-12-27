@@ -46,41 +46,41 @@ Enchaînement offensif de rotations horizontales;Grand recul;Flanc
 Enchaînement offensif de rotations sagittales;Grande avancée;Ventre
 Engagement;Grande avancée marquée;Fesses
 Enroulement;Inquartata;Hanche
-Enveloppement;Marche;Cuisse
-Envelopper la lame;Marche en trois temps;Genou
-Éruption solaire;Marche inversée;Jambe
-Éruption solaire (l');Pas chassé;Pied
-Esquive;Pas croisé arrière;
-Estoc;Pas croisé avant;
-Étendue de la cité des nuages;Pas croisé latéral;
-Feinte;Pas latéral;
-Feuille morte;Passe arrière;
-Flèche;Passe avant;
-Frapper les tempes;Passe latérale;
-Froissement;Posture d'attente;
-Halo;Posture de front;
-<<<<<<< HEAD
+Enveloppement;Levé de rideau;Cuisse
+Envelopper la lame;Marche;Genou
+Éruption solaire;Marche en trois temps;Jambe
+Éruption solaire (l');Marche inversée;Pied
+Esquive;Pas chassé;
+Estoc;Pas croisé arrière;
+Étendue de la cité des nuages;Pas croisé avant;
+Feinte;Pas croisé latéral;
+Feuille morte;Pas latéral;
+Flèche;Passe arrière;
+Frapper les tempes;Passe avant;
+Froissement;Passe latérale;
+Halo;Posture d'attente;
+<<<<<<< HEAD;Posture de front;
 orbite à droite ;Posture de retrait;
-=======
-Halo ou 3e orbite à droite / à gauche;Posture de retrait;
->>>>>>> acbfe3852302782534679086ef9559f5d7868d4d
-Invite;Redoublement;
-Lever le rideau;Reprise de garde;
-Liement;Retour en garde;
-Nuée de Lames;Retrait sur la jambe arrière;
-Opposition;Retraite;
-Orbite;Retraite inversée;
-Orbite ascendante;Roue;
-Orbite descendante;Roulade;
-Orbite horizontale;Roulade arrière;
-Orbite majeure;Roulade avant;
-Orbite mineure;Saut du Croissant de lune;
-Orbite seule;Saut en Pleine Lune;
-Orbite verticale ascendante;Volte;
-Orbite verticale descendante;Volte arrière;
-Parade;Volte avant;
-Parade  Zenith;Volte sautée arrière;
-Parade circulaire;Volte sautée avant;
+=======;Posture de retrait;
+Halo ou 3e orbite à droite / à gauche;Redoublement;
+>>>>>>> acbfe3852302782534679086ef9559f5d7868d4d;Reprise de garde;
+Invite;Retour en garde;
+Lever le rideau;Retrait sur la jambe arrière;
+Liement;Retraite;
+Nuée de Lames;Retraite inversée;
+Opposition;Roue;
+Orbite;Roulade;
+Orbite ascendante;Roulade arrière;
+Orbite descendante;Roulade avant;
+Orbite horizontale;Saut du Croissant de lune;
+Orbite majeure;Saut en Pleine Lune;
+Orbite mineure;Volte;
+Orbite seule;Volte arrière;
+Orbite verticale ascendante;Volte avant;
+Orbite verticale descendante;Volte sautée arrière;
+Parade;Volte sautée avant;
+Parade  Zenith;;
+Parade circulaire;;
 Parade d'opposition;;
 Parade diagonale;;
 Parade du bras;;
