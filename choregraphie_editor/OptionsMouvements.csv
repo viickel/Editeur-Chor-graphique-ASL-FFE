@@ -5,51 +5,51 @@ Armé d'engagement;Balestra;Zone 2
 Armé simple;Bond arrière;Zone 3
 Attaque;Bond avant;Zone 4
 Attaque composée;Bond en croissant de lune;Zone 5
-Attaque du Faucon (l');Butterfly;Zone 6
+Attaque du Faucon;Butterfly;Zone 6
 Attaque horizontale;Changement de garde arrière;Zone 1-2
 Attaque latérale;Changement de garde avant;Zone 1-3
 Attaque oblique ascendante;Contre Volte arrière;Zone 2-6
 Attaque oblique descendante;Contre Volte avant;Zone 3-5
-Attaque verticale ascendante;Contre-volte;Prime haute
-Attaque verticale descendante;Demi fente;Prime
-Balayage (le);Demi-fente arrière;Prime basse
-Battement;Demi-volte;Seconde haute
-Blocage avec la main;Déplacement en croisant arrière;Seconde
-Brisé;Déplacement en croisant de face;Seconde basse
-Changement d'engagement;Double inquartata;Tierce haute
-Chasse (la);Esquive;Tierce
-Contre-attaque;Esquive arrière;Quarte haute
-Contre-riposte;Esquive latérale;Quarte
-Contre-temps;Esquive partielle;Quinte
-Corne du Dragon;Esquive partielle de la jambe;Quinte inverse
-Coulé;Esquive partielle vers l'arrière;Sixte haute
-Coup de genou;Esquive partielle vers le bas;Sixte
-Coup de pied;Esquive sautée;Septime haute
-Coup de pied latéral;Esquive totale;Septime moyenne
-Coup de poing;Fausse posture;Septime
-Coup de pommeau;Fente;Octave haute
-Coup de tête;Fente arrière;Octave moyenne
-Couper en biais ou horizontalement le torse;Fente arrière-droite;Octave
-Couronné;Fente arrière-gauche;Crâne
-Croisé;Fente avant-droite;Figure (Tempe)
-Danse de lame (la);Fente avant-gauche;Face
-Décapitation;Fente inversée arrière;Cou / Gorge
-Dérobement;Fente inversée avant;Nuque
-Désarmer;Fente latérale;Épaule
-Détruire l’arme;Feuille morte;Bras
-Développement;Glissade;Coude
-Écharpe d'honneur (l');Glissade avant;Manchette / Avant-bras
-Éclipse d’orbite;Glissement arrière;Main
-Écraser de lame;Glissement avant;Torse
-Enchaînement offensif de rotations frontales;Glissement latéral;Dos
-Enchaînement offensif de rotations horizontales;Grand recul;Flanc
-Enchaînement offensif de rotations sagittales;Grande avancée;Ventre
-Engagement;Grande avancée marquée;Fesses
-Enroulement;Inquartata;Hanche
-Enveloppement;Levé de rideau;Cuisse
-Envelopper la lame;Marche;Genou
-Éruption solaire;Marche en trois temps;Jambe
-Éruption solaire (l');Marche inversée;Pied
+Attaque verticale ascendante;Contre-volte;Bras
+Attaque verticale descendante;Demi fente;Cou / Gorge
+Balayage;Demi-fente arrière;Coude
+Battement;Demi-volte;Crâne
+Blocage avec la main;Déplacement en croisant arrière;Cuisse
+Brisé;Déplacement en croisant de face;Dos
+Changement d'engagement;Double inquartata;Épaule
+Chasse;Esquive;Face
+Contre-attaque;Esquive arrière;Fesses
+Contre-riposte;Esquive latérale;Figure (Tempe)
+Contre-temps;Esquive partielle;Flanc
+Corne du Dragon;Esquive partielle de la jambe;Genou
+Coulé;Esquive partielle vers l'arrière;Hanche
+Coup de genou;Esquive partielle vers le bas;Jambe
+Coup de pied;Esquive sautée;Main
+Coup de pied latéral;Esquive totale;Manchette / Avant-bras
+Coup de poing;Fausse posture;Nuque
+Coup de pommeau;Fente;Octave
+Coup de tête;Fente arrière;Octave haute
+Couper en biais ou horizontalement le torse;Fente arrière-droite;Octave moyenne
+Couronné;Fente arrière-gauche;Pied
+Croisé;Fente avant-droite;Prime
+Danse de lame;Fente avant-gauche;Prime basse
+Décapitation;Fente inversée arrière;Prime haute
+Dérobement;Fente inversée avant;Quarte
+Désarmer;Fente latérale;Quarte haute
+Détruire l’arme;Feuille morte;Quinte
+Développement;Glissade;Quinte inverse
+Écharpe d'honneur;Glissade avant;Seconde
+Éclipse d’orbite;Glissement arrière;Seconde basse
+Écraser de lame;Glissement avant;Seconde haute
+Enchaînement offensif de rotations frontales;Glissement latéral;Septime
+Enchaînement offensif de rotations horizontales;Grand recul;Septime haute
+Enchaînement offensif de rotations sagittales;Grande avancée;Septime moyenne
+Engagement;Grande avancée marquée;Sixte
+Enroulement;Inquartata;Sixte haute
+Enveloppement;Levé de rideau;Tierce
+Envelopper la lame;Marche;Tierce haute
+Éruption solaire;Marche en trois temps;Torse
+Éruption solaire ;Marche inversée;Ventre
 Esquive;Pas chassé;
 Estoc;Pas croisé arrière;
 Étendue de la cité des nuages;Pas croisé avant;
@@ -59,29 +59,26 @@ Flèche;Passe arrière;
 Frapper les tempes;Passe avant;
 Froissement;Passe latérale;
 Halo;Posture d'attente;
-<<<<<<< HEAD;Posture de front;
-orbite à droite ;Posture de retrait;
-=======;Posture de retrait;
-Halo ou 3e orbite à droite / à gauche;Redoublement;
->>>>>>> acbfe3852302782534679086ef9559f5d7868d4d;Reprise de garde;
-Invite;Retour en garde;
-Lever le rideau;Retrait sur la jambe arrière;
-Liement;Retraite;
-Nuée de Lames;Retraite inversée;
-Opposition;Roue;
-Orbite;Roulade;
-Orbite ascendante;Roulade arrière;
-Orbite descendante;Roulade avant;
-Orbite horizontale;Saut du Croissant de lune;
-Orbite majeure;Saut en Pleine Lune;
-Orbite mineure;Volte;
-Orbite seule;Volte arrière;
-Orbite verticale ascendante;Volte avant;
-Orbite verticale descendante;Volte sautée arrière;
-Parade;Volte sautée avant;
-Parade  Zenith;;
-Parade circulaire;;
-Parade d'opposition;;
+Halo;Posture de front;
+Invite;Posture de retrait;
+Lever le rideau;Posture de retrait;
+Liement;Redoublement;
+Nuée de Lames;Reprise de garde;
+Opposition;Retour en garde;
+Orbite;Retrait sur la jambe arrière;
+orbite à droite ;Retraite;
+Orbite ascendante;Retraite inversée;
+Orbite descendante;Roue;
+Orbite horizontale;Roulade;
+Orbite majeure;Roulade arrière;
+Orbite mineure;Roulade avant;
+Orbite seule;Saut du Croissant de lune;
+Orbite verticale ascendante;Saut en Pleine Lune;
+Orbite verticale descendante;Volte;
+Parade;Volte arrière;
+Parade  Zenith;Volte avant;
+Parade circulaire;Volte sautée arrière;
+Parade d'opposition;Volte sautée avant;
 Parade diagonale;;
 Parade du bras;;
 Parade du tac;;
@@ -96,7 +93,7 @@ Parade verticale;;
 Passage sous la lame;;
 Pression;;
 Prise de lame;;
-Prise des guerriers (la);;
+Prise des guerriers;;
 Remise;;
 Revers du poing;;
 Riposte;;
