@@ -15,6 +15,8 @@ on:
 jobs:
   build-windows:
     runs-on: windows-latest
+    permissions:
+      contents: write   # nécessaire pour publier la (pré-)version sur une étiquette v*
 
     steps:
       - uses: actions/checkout@v4
@@ -61,3 +63,34 @@ jobs:
         with:
           name: EditeurChore-windows
           path: choregraphie_editor/dist/EditeurChore/
+
+      # ---------------------------------------------------------------------
+      # Publication : uniquement quand on pousse une étiquette « v… ».
+      # Étiquette avec un tiret (ex. v3.0-beta1) → pré-version, qui ne devient
+      # jamais la version « Latest » : la V2 reste proposée par défaut.
+      # Texte de présentation : .github/release-notes/<étiquette>.md s'il existe.
+      # ---------------------------------------------------------------------
+      - name: Zip for release
+        if: startsWith(github.ref, 'refs/tags/v')
+        working-directory: choregraphie_editor/dist
+        shell: pwsh
+        run: Compress-Archive -Path EditeurChore -DestinationPath "EditeurChore-windows-${{ github.ref_name }}.zip"
+
+      - name: Publish GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          $zip = "choregraphie_editor/dist/EditeurChore-windows-$env:TAG.zip"
+          $notes = ".github/release-notes/$env:TAG.md"
+          if (-not (Test-Path $notes)) {
+            $notes = "release-notes.md"
+            Set-Content $notes "Compilation Windows de l'étiquette $env:TAG."
+          }
+          $ghArgs = @("release", "create", $env:TAG, $zip, "--title", "Éditeur chorégraphique $env:TAG",
+                    "--notes-file", $notes, "--verify-tag")
+          if ($env:TAG.Contains("-")) { $ghArgs += @("--prerelease", "--latest=false") }
+          gh @ghArgs
+          if ($LASTEXITCODE -ne 0) { throw "Publication de la version échouée" }
