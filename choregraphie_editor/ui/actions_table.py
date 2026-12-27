@@ -34,7 +34,7 @@ from models.combattant import Combattant
 from models.phrase_darmes import PhraseDArmes
 from models.projet_choregraphique import ProjetChoregraphique
 from models.mouvement_options_loader import MouvementOptionsLoader
-from ui.combattant_colors import get_bg, get_header, get_text, get_popup_colors
+from ui.combattant_colors import get_bg, get_header, get_text, get_popup_colors, color_keys
 
 
 # (champ du Mouvement, libellé court, type de cellule, liste d'options)
@@ -254,7 +254,7 @@ class ActionsTable(QWidget):
         # Une entrée par ligne : (phrase, action) ; action=None → ligne-titre
         self._rows: List[Tuple[PhraseDArmes, Optional[Action]]] = []
         self._combattants: List[Combattant] = []
-        self._color_index: Dict[int, int] = {}
+        self._color_index: Dict[int, object] = {}     # id → clé de couleur
         self._col_defs: list = []
         self._show_cible_cols = False
         self._loading = False
@@ -306,7 +306,7 @@ class ActionsTable(QWidget):
         """Reconstruit les colonnes (combattants modifiés ou CSV rechargé)."""
         self._combattants = list(self._projet.liste_combattants) if self._projet else []
         ids = {c.id for c in self._combattants}
-        self._color_index = {cid: i for i, cid in enumerate(sorted(ids))}
+        self._color_index = color_keys(self._combattants)
         self._visible_fighters &= ids
         all_fields = {f for f, *_ in FIELDS}
         self._fields_by_fighter = {cid: self._fields_by_fighter.get(cid, set(all_fields))
@@ -327,7 +327,7 @@ class ActionsTable(QWidget):
     def combattants(self) -> List[Combattant]:
         return self._combattants
 
-    def color_index(self, cid: int) -> int:
+    def color_index(self, cid: int):
         return self._color_index.get(cid, 0)
 
     # ============================================================ filtres
