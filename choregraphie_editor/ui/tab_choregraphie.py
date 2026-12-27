@@ -25,7 +25,8 @@ from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QSplitter, QListWidget, QGroupBox,
     QPushButton, QLineEdit, QLabel, QMessageBox, QInputDialog, QAbstractItemView,
 )
-from PyQt6.QtCore import Qt, pyqtSignal, QItemSelectionModel
+from PyQt6.QtCore import Qt, pyqtSignal, QItemSelectionModel, QTimer, QEvent
+from PyQt6.QtGui import QShortcut, QKeySequence
 
 from models.phrase_darmes import PhraseDArmes
 from models.projet_choregraphique import ProjetChoregraphique
@@ -37,6 +38,7 @@ from ui.actions_table import ActionsTable
 class TabChoregraphie(QWidget):
     modified = pyqtSignal()
     reload_csv_requested = pyqtSignal()
+    status_message = pyqtSignal(str)
 
     def __init__(self, options: MouvementOptionsLoader, parent=None):
         super().__init__(parent)
@@ -48,16 +50,16 @@ class TabChoregraphie(QWidget):
         splitter = QSplitter(Qt.Orientation.Horizontal)
         root.addWidget(splitter)
 
-        # ---------------- Colonne gauche ----------------
-        left = QWidget()
-        lv = QVBoxLayout(left)
-        lv.setContentsMargins(0, 0, 4, 0)
+        # ---------------- Colonne gauche : combattants / phrases ----------------
+        left = QSplitter(Qt.Orientation.Vertical)
+        left.setChildrenCollapsible(False)
         self.legend = FighterLegend()
-        lv.addWidget(self.legend)
+        left.addWidget(self.legend)
 
         box = QGroupBox("Phrases d'armes")
         bv = QVBoxLayout(box)
-        hint = QLabel("<small><i>Ctrl / Maj + clic pour afficher plusieurs phrases.</i></small>")
+        hint = QLabel("<small><i>Ctrl / Maj + clic pour afficher plusieurs phrases. "
+                      "Alt+Page préc. / suiv. : phrase précédente / suivante.</i></small>")
         hint.setWordWrap(True)
         bv.addWidget(hint)
         self.list_phrases = QListWidget()
@@ -66,20 +68,27 @@ class TabChoregraphie(QWidget):
         bv.addWidget(self.list_phrases, stretch=1)
 
         row1 = QHBoxLayout()
-        self.btn_add = QPushButton("＋ Ajouter")
-        self.btn_del = QPushButton("✕ Supprimer")
+        self.btn_add = QPushButton("Ajouter")
+        self.btn_add.setToolTip("Nouvelle phrase après la sélection (Ctrl+Maj+N)")
+        self.btn_del = QPushButton("Supprimer")
+        self.btn_del.setToolTip("Supprime la ou les phrases sélectionnées (Suppr dans la liste)")
         row1.addWidget(self.btn_add)
         row1.addWidget(self.btn_del)
         bv.addLayout(row1)
         row2 = QHBoxLayout()
-        self.btn_up = QPushButton("▲ Monter")
-        self.btn_down = QPushButton("▼ Descendre")
+        self.btn_up = QPushButton("Monter")
+        self.btn_up.setToolTip("Monte la phrase (Alt+Haut dans la liste)")
+        self.btn_down = QPushButton("Descendre")
+        self.btn_down.setToolTip("Descend la phrase (Alt+Bas dans la liste)")
         row2.addWidget(self.btn_up)
         row2.addWidget(self.btn_down)
         bv.addLayout(row2)
-        self.btn_show_all = QPushButton("☰ Afficher toutes les phrases")
+        self.btn_show_all = QPushButton("Afficher toutes les phrases")
+        self.btn_show_all.setToolTip("Sélectionne toutes les phrases (Ctrl+A dans la liste)")
         bv.addWidget(self.btn_show_all)
-        lv.addWidget(box, stretch=1)
+        left.addWidget(box)
+        left.setStretchFactor(0, 0)
+        left.setStretchFactor(1, 1)
         splitter.addWidget(left)
 
         # ---------------- Colonne droite ----------------
@@ -93,7 +102,7 @@ class TabChoregraphie(QWidget):
         self.edit_desc = QLineEdit()
         self.edit_desc.setPlaceholderText("Description de la phrase d'armes...")
         head.addWidget(self.edit_desc, stretch=1)
-        self.btn_reload_csv = QPushButton("↻ Recharger le CSV")
+        self.btn_reload_csv = QPushButton("Recharger le CSV")
         self.btn_reload_csv.setToolTip(
             "Relit OptionsMouvements.csv sans fermer le logiciel (F5)")
         head.addWidget(self.btn_reload_csv)
@@ -116,8 +125,100 @@ class TabChoregraphie(QWidget):
         self.edit_desc.textEdited.connect(self._on_desc_edited)
         self.btn_reload_csv.clicked.connect(self.reload_csv_requested.emit)
         self.actions.modified.connect(self._on_actions_modified)
+        self.actions.status_message.connect(self.status_message.emit)
+
+        # Filtres : légende <-> tableau
+        self.legend.fighter_clicked.connect(self.actions.toggle_fighter)
+        self.legend.field_toggled.connect(self.actions.set_field_visible)
+        self.legend.fields_set.connect(self.actions.set_fields)
+        # Différé : la légende reconstruit ses menus, à ne pas faire pendant un clic de menu
+        self.actions.filters_changed.connect(lambda: QTimer.singleShot(0, self._refresh_legend))
+
+        # Clavier de la liste des phrases (Suppr, Alt+Haut/Bas, Entrée → tableau)
+        self.list_phrases.installEventFilter(self)
+        self._install_shortcuts()
 
         self._update_buttons()
+
+    # ------------------------------------------------------------- clavier
+    def _install_shortcuts(self) -> None:
+        ctx = Qt.ShortcutContext.WidgetWithChildrenShortcut
+
+        def sc(keys, slot):
+            s = QShortcut(QKeySequence(keys), self)
+            s.setContext(ctx)
+            s.activated.connect(slot)
+
+        for n in range(1, 10):
+            sc(f"Alt+{n}", lambda n=n: self._toggle_fighter_at(n - 1, False))
+            sc(f"Alt+Shift+{n}", lambda n=n: self._toggle_fighter_at(n - 1, True))
+        sc("Alt+0", self.actions.reset_filters)
+        sc("Alt+PgUp", lambda: self._step_phrase(-1))
+        sc("Alt+PgDown", lambda: self._step_phrase(+1))
+        sc("Ctrl+Shift+N", self._on_add)
+        sc("F6", self._toggle_focus)
+        sc("Ctrl+E", self._focus_description)
+
+    def _toggle_fighter_at(self, pos: int, additive: bool) -> None:
+        ids = self.legend.card_ids()
+        if 0 <= pos < len(ids):
+            self.actions.toggle_fighter(ids[pos], additive)
+
+    def _refresh_legend(self) -> None:
+        self.legend.update_state(
+            self.actions.visible_fighters(),
+            {c.id: self.actions.fields_for(c.id) for c in self.actions.combattants()},
+            self.actions.available_fields())
+
+    def _step_phrase(self, delta: int) -> None:
+        """Affiche seule la phrase précédente / suivante."""
+        n = self.list_phrases.count()
+        if not n:
+            return
+        rows = self._selected_rows()
+        cur = (rows[0] if delta < 0 else rows[-1]) if rows else -1
+        target = min(max(cur + delta, 0), n - 1)
+        self._refresh_list([target])
+        self.status_message.emit(f"Phrase {target + 1} / {n}")
+
+    def _toggle_focus(self) -> None:
+        """F6 : passe de la liste des phrases au tableau et inversement."""
+        if self.actions.table.hasFocus() or self.actions.table.isAncestorOf(self.focusWidget()):
+            self.list_phrases.setFocus()
+        else:
+            self._focus_table()
+
+    def _focus_table(self) -> None:
+        t = self.actions.table
+        t.setFocus()
+        if t.currentRow() < 0:
+            for row in range(t.rowCount()):
+                if self.actions.action_at(row) is not None:
+                    t.setCurrentCell(row, self.actions._first_visible_col())
+                    break
+
+    def _focus_description(self) -> None:
+        if self.edit_desc.isEnabled():
+            self.edit_desc.setFocus()
+            self.edit_desc.selectAll()
+
+    def eventFilter(self, obj, event):
+        if obj is self.list_phrases and event.type() == QEvent.Type.KeyPress:
+            k, mods = event.key(), event.modifiers()
+            alt = mods & Qt.KeyboardModifier.AltModifier
+            if k == Qt.Key.Key_Delete and not mods:
+                self._on_delete()
+                return True
+            if alt and k == Qt.Key.Key_Up:
+                self._move(-1)
+                return True
+            if alt and k == Qt.Key.Key_Down:
+                self._move(+1)
+                return True
+            if k in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+                self._focus_table()
+                return True
+        return super().eventFilter(obj, event)
 
     # ------------------------------------------------------------------ API
     def load(self, projet: ProjetChoregraphique) -> None:

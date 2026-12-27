@@ -78,10 +78,12 @@ class MainWindow(QMainWindow):
         self.tab_combattants = TabCombattants()
         self.tab_assistants = TabAssistants()
         self.tab_chore = TabChoregraphie(self._options)
-        self.tabs.addTab(self.tab_projet, "📋 Projet")
-        self.tabs.addTab(self.tab_combattants, "🥋 Combattants")
-        self.tabs.addTab(self.tab_assistants, "👥 Assistants")
-        self.tabs.addTab(self.tab_chore, "🎬 Chorégraphie")
+        self.tabs.addTab(self.tab_projet, "Projet")
+        self.tabs.addTab(self.tab_combattants, "Combattants")
+        self.tabs.addTab(self.tab_assistants, "Assistants")
+        self.tabs.addTab(self.tab_chore, "Chorégraphie")
+        for i in range(self.tabs.count()):
+            self.tabs.setTabToolTip(i, f"Ctrl+{i + 1}")
         main_layout.addWidget(self.tabs, stretch=1)
 
         self._status_bar = QStatusBar()
@@ -170,8 +172,20 @@ class MainWindow(QMainWindow):
         action_open_csv.triggered.connect(self._on_open_csv)
         menu_outils.addAction(action_open_csv)
 
+        # Menu Affichage : navigation entre onglets
+        menu_affichage = menubar.addMenu("Affichage")
+        for i, nom in enumerate(("Projet", "Combattants", "Assistants", "Chorégraphie")):
+            act = QAction(f"Onglet {nom}", self)
+            act.setShortcut(f"Ctrl+{i + 1}")
+            act.triggered.connect(lambda _=False, i=i: self.tabs.setCurrentIndex(i))
+            menu_affichage.addAction(act)
+
         # Menu Aide
         menu_aide = menubar.addMenu("Aide")
+        action_raccourcis = QAction("Raccourcis clavier", self)
+        action_raccourcis.setShortcut("F1")
+        action_raccourcis.triggered.connect(self._on_shortcuts_help)
+        menu_aide.addAction(action_raccourcis)
         action_a_propos = QAction("À propos", self)
         action_a_propos.triggered.connect(self._on_about)
         menu_aide.addAction(action_a_propos)
@@ -190,6 +204,7 @@ class MainWindow(QMainWindow):
         self.tab_combattants.modified.connect(self.tab_projet.update_categorie)
         self.tab_projet.modified.connect(self._update_title)
         self.tab_chore.reload_csv_requested.connect(self._on_reload_csv)
+        self.tab_chore.status_message.connect(lambda m: self._status_bar.showMessage(m, 5000))
         self.tabs.currentChanged.connect(self._on_tab_changed)
 
     # =========================================================================
@@ -454,6 +469,50 @@ class MainWindow(QMainWindow):
                 "Erreur PDF",
                 f"Erreur lors de la génération du PDF :\n{ex}",
             )
+
+    @pyqtSlot()
+    def _on_shortcuts_help(self) -> None:
+        """F1 : liste des raccourcis clavier."""
+        lignes = [
+            ("Général", [
+                ("Ctrl+1 … Ctrl+4", "Onglet Projet / Combattants / Assistants / Chorégraphie"),
+                ("Ctrl+N / Ctrl+O", "Nouveau projet / Ouvrir"),
+                ("Ctrl+S / Ctrl+Maj+S", "Enregistrer / Enregistrer sous"),
+                ("F5", "Recharger OptionsMouvements.csv"),
+            ]),
+            ("Tableau des actions", [
+                ("Flèches, Tab, Maj+Tab", "Se déplacer de case en case"),
+                ("Entrée, F2, double-clic", "Ouvrir la liste de la case"),
+                ("Taper du texte", "Chercher dans la liste (ex. « quar » → Quarte)"),
+                ("Échap", "Annuler la saisie en cours"),
+                ("Suppr", "Vider les cases sélectionnées"),
+                ("Ctrl+C / Ctrl+V", "Copier / coller des cases"),
+                ("Ctrl+Z", "Annuler la dernière modification de cases"),
+                ("Inser", "Ajouter une action après la ligne courante"),
+                ("Ctrl+Suppr", "Supprimer l'action courante"),
+                ("Alt+Haut / Alt+Bas", "Monter / descendre l'action"),
+            ]),
+            ("Filtres", [
+                ("Alt+1 … Alt+9", "N'afficher que le 1er … 9e combattant (re-appui : tous)"),
+                ("Alt+Maj+1 … 9", "Ajouter / retirer ce combattant de l'affichage"),
+                ("Alt+0", "Tout afficher (combattants et colonnes)"),
+            ]),
+            ("Phrases d'armes", [
+                ("Alt+Page préc. / suiv.", "Phrase précédente / suivante"),
+                ("Ctrl+Maj+N", "Nouvelle phrase"),
+                ("Ctrl+E", "Modifier la description de la phrase"),
+                ("F6", "Aller de la liste des phrases au tableau et inversement"),
+                ("Dans la liste : Suppr", "Supprimer la ou les phrases"),
+                ("Dans la liste : Alt+Haut/Bas", "Déplacer la phrase"),
+                ("Dans la liste : Entrée", "Aller au tableau"),
+            ]),
+        ]
+        html = ""
+        for titre, items in lignes:
+            html += f"<h4>{titre}</h4><table cellspacing='4'>"
+            html += "".join(f"<tr><td><b>{k}</b></td><td>&nbsp;&nbsp;{v}</td></tr>" for k, v in items)
+            html += "</table>"
+        QMessageBox.information(self, "Raccourcis clavier", html)
 
     @pyqtSlot()
     def _on_about(self) -> None:
