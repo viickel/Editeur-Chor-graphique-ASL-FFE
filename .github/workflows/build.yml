@@ -15,8 +15,6 @@ on:
 jobs:
   build-windows:
     runs-on: windows-latest
-    permissions:
-      contents: write   # nécessaire pour publier la (pré-)version sur une étiquette v*
 
     steps:
       - uses: actions/checkout@v4
@@ -64,33 +62,92 @@ jobs:
           name: EditeurChore-windows
           path: choregraphie_editor/dist/EditeurChore/
 
-      # ---------------------------------------------------------------------
-      # Publication : uniquement quand on pousse une étiquette « v… ».
-      # Étiquette avec un tiret (ex. v3.0-beta1) → pré-version, qui ne devient
-      # jamais la version « Latest » : la V2 reste proposée par défaut.
-      # Texte de présentation : .github/release-notes/<étiquette>.md s'il existe.
-      # ---------------------------------------------------------------------
-      - name: Zip for release
-        if: startsWith(github.ref, 'refs/tags/v')
-        working-directory: choregraphie_editor/dist
-        shell: pwsh
-        run: Compress-Archive -Path EditeurChore -DestinationPath "EditeurChore-windows-${{ github.ref_name }}.zip"
+
+  # ---------------------------------------------------------------------------
+  # macOS / Linux : pas d'exécutable, mais les scripts d'installation
+  # (installer_macos.sh / installer_linux.sh) + le programme Python.
+  # Zippé sous Linux pour conserver les droits d'exécution des scripts.
+  # ---------------------------------------------------------------------------
+  package-macos-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Assemble package
+        run: |
+          set -e
+          PKG=EditeurChore-macos-linux
+          mkdir -p "$PKG"
+          cp installer_linux.sh installer_macos.sh README.md LICENSE "$PKG/"
+          cp shell.nix "$PKG/"
+          rsync -a --exclude '__pycache__' --exclude '*.pyc' \
+                --exclude 'EditeurChoreASL.spec' --exclude 'requirements-build-windows.txt' \
+                choregraphie_editor "$PKG/"
+          chmod +x "$PKG/installer_linux.sh" "$PKG/installer_macos.sh"
+          test -f "$PKG/choregraphie_editor/main.py"
+          test -f "$PKG/choregraphie_editor/OptionsMouvements.csv"
+          bash -n "$PKG/installer_linux.sh" && bash -n "$PKG/installer_macos.sh"
+          ls -la "$PKG"
+
+      - name: Smoke test (le programme démarre sous Linux)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3 >/dev/null
+          python3 -m pip install --quiet -r choregraphie_editor/requirements.txt
+          cd EditeurChore-macos-linux/choregraphie_editor
+          QT_QPA_PLATFORM=offscreen timeout 90 python3 main.py --selftest
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: EditeurChore-macos-linux
+          path: EditeurChore-macos-linux/
+
+  # ---------------------------------------------------------------------------
+  # Publication : uniquement quand on pousse une étiquette « v… ».
+  # Étiquette avec un tiret (ex. v3.0-beta1) → pré-version, jamais « Latest » :
+  # la V2 reste la version proposée par défaut.
+  # Texte de présentation : .github/release-notes/<étiquette>.md s'il existe.
+  # ---------------------------------------------------------------------------
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [ build-windows, package-macos-linux ]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Zip packages
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -e
+          cd artifacts
+          mv EditeurChore-windows EditeurChore
+          zip -qr "../EditeurChore-windows-$TAG.zip" EditeurChore
+          # download-artifact ne conserve pas les droits : on les remet
+          chmod +x EditeurChore-macos-linux/installer_*.sh
+          zip -qr "../EditeurChore-macos-linux-$TAG.zip" EditeurChore-macos-linux
+          cd .. && ls -la *.zip
 
       - name: Publish GitHub release
-        if: startsWith(github.ref, 'refs/tags/v')
-        shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          $zip = "choregraphie_editor/dist/EditeurChore-windows-$env:TAG.zip"
-          $notes = ".github/release-notes/$env:TAG.md"
-          if (-not (Test-Path $notes)) {
-            $notes = "release-notes.md"
-            Set-Content $notes "Compilation Windows de l'étiquette $env:TAG."
-          }
-          $ghArgs = @("release", "create", $env:TAG, $zip, "--title", "Éditeur chorégraphique $env:TAG",
-                    "--notes-file", $notes, "--verify-tag")
-          if ($env:TAG.Contains("-")) { $ghArgs += @("--prerelease", "--latest=false") }
-          gh @ghArgs
-          if ($LASTEXITCODE -ne 0) { throw "Publication de la version échouée" }
+          set -e
+          NOTES=".github/release-notes/$TAG.md"
+          if [ ! -f "$NOTES" ]; then
+            NOTES=release-notes.md
+            echo "Compilation de l'étiquette $TAG." > "$NOTES"
+          fi
+          EXTRA=()
+          case "$TAG" in *-*) EXTRA=(--prerelease --latest=false) ;; esac
+          gh release create "$TAG" \
+            "EditeurChore-windows-$TAG.zip" "EditeurChore-macos-linux-$TAG.zip" \
+            --title "Éditeur chorégraphique $TAG" --notes-file "$NOTES" --verify-tag "${EXTRA[@]}"
