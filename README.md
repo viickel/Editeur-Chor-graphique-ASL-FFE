@@ -25,7 +25,13 @@ Un exécutable est fourni **uniquement pour Windows**. Sous **macOS** et **Linux
 
     Affichage de plusieurs phrases : Ctrl + clic ou Maj + clic dans la liste pour afficher plusieurs phrases à la suite dans le tableau (bouton « Afficher toutes les phrases »).
 
-    Rechargement du CSV à chaud : menu Outils › Recharger OptionsMouvements.csv (F5) ou bouton « ↻ Recharger le CSV », sans fermer le logiciel.
+    Rechargement du CSV à chaud : menu Outils › Recharger OptionsMouvements.csv (F5) ou bouton « Recharger le CSV », sans fermer le logiciel.
+
+    Filtre par combattant : un clic sur la carte colorée d'un combattant (nom + ID) n'affiche que ses colonnes ; un nouveau clic réaffiche tout le monde. Ctrl + clic pour afficher plusieurs combattants. Raccourcis Alt+1 … Alt+9, Alt+0 pour tout réafficher.
+
+    Filtre de colonnes : la ligne « Colonnes » au-dessus du tableau masque une colonne pour tous les combattants (Main G, Cible, Commentaire…) ; le bouton « Colonnes » de chaque carte règle les colonnes d'un seul combattant (ex. une personne qui ne fait que de la main droite). Ces filtres ne changent que l'affichage : rien n'est supprimé ni enregistré dans le fichier .chore.
+
+    Tableau façon tableur, utilisable au clavier : flèches / Tab pour se déplacer, Entrée ou F2 pour ouvrir la liste, ou taper directement pour chercher (« quar » → Quarte), Suppr pour vider, Ctrl+C / Ctrl+V pour copier des cases, Ctrl+Z pour annuler, Inser pour ajouter une action, Ctrl+Suppr pour la supprimer, Alt+Haut / Alt+Bas pour la déplacer. Liste complète des raccourcis : menu Aide › Raccourcis clavier (F1).
 
 # 🚀 Quoi de neuf en V2.0 ?
 
