@@ -1,0 +1,15 @@
+Dossier des lexiques
+====================
+
+Déposez ici vos lexiques (listes de mouvements) : un fichier .csv par lexique,
+au même format que OptionsMouvements.csv (en-tête Main;Deplacement;Zone,
+séparateur point-virgule).
+
+Exemples : « Escrime artistique.csv », « Mon club.csv ».
+
+Le nom du fichier (sans .csv) apparaît dans la liste « Lexique » en haut de la
+fenêtre de l'éditeur. OptionsMouvements.csv (à côté du logiciel) reste le
+lexique par défaut.
+
+Les lexiques reçus dans une archive (Fichier > Ouvrir une archive) sont copiés
+automatiquement dans ce dossier.

@@ -2,7 +2,7 @@
 
 > **Version de développement.** La V3 est en test (pré-version). Pour la saison en cours,
 > la **V2 reste la version officielle** demandée par la FFE. Les fichiers `.chore` sont
-> compatibles dans les deux sens (voir [section 15](#15-compatibilité-des-fichiers)).
+> compatibles dans les deux sens (voir [section 16](#16-compatibilité-des-fichiers)).
 >
 > Toutes les captures d'écran de ce manuel utilisent un **projet fictif**
 > (combattants « Alpha », « Bravo », « Charlie », « Delta », « Club Exemple »).
@@ -24,8 +24,9 @@
 11. [Filtrer l'affichage : combattants et colonnes](#11-filtrer-laffichage--combattants-et-colonnes)
 12. [Raccourcis clavier](#12-raccourcis-clavier)
 13. [Sauvegarder, ouvrir, exporter en PDF](#13-sauvegarder-ouvrir-exporter-en-pdf)
-14. [Personnaliser les options de mouvements (CSV)](#14-personnaliser-les-options-de-mouvements-csv)
-15. [Compatibilité des fichiers](#15-compatibilité-des-fichiers)
+14. [Les lexiques (listes de mouvements)](#14-les-lexiques-listes-de-mouvements)
+15. [Transmettre un projet : l'archive zip](#15-transmettre-un-projet--larchive-zip)
+16. [Compatibilité des fichiers](#16-compatibilité-des-fichiers)
 
 ---
 
@@ -53,7 +54,10 @@ Le logiciel fonctionne sur **Windows, macOS et Linux**.
 | Toutes les colonnes de tous les combattants toujours affichées | **Filtres** : un seul combattant, ou seulement les colonnes utiles |
 | Une liste déroulante dans chaque case, à la souris | Tableau **façon tableur, utilisable au clavier**, avec **recherche** dans les listes, copier / coller, annuler |
 | Couleurs des combattants imposées | **Couleurs personnalisables** (interface et PDF) |
-| Redémarrer le logiciel après modification du CSV | **Rechargement du CSV à chaud** (touche F5) |
+| Redémarrer le logiciel après modification du CSV | **Rechargement du lexique à chaud** (touche F5) |
+| Un seul fichier de mouvements | **Plusieurs lexiques** au choix (sabre laser, escrime artistique, club...) dans une liste toujours visible |
+| Termes hors liste invisibles | Termes absents du lexique **signalés** (cases encadrées en rouge) et **ajoutables au lexique** en un clic |
+| Envoyer le `.chore` et le CSV séparément | **Archive zip** : projet + lexique (+ PDF au choix) en un seul fichier |
 | CSV caché dans `_internal/` (Windows) | CSV **à côté de l'exécutable**, facile à modifier |
 | PDF : texte long qui déborde sur la case voisine | PDF : **retour à la ligne** dans les cases |
 | Supprimer un combattant laissait ses mouvements dans les actions | Ses mouvements sont supprimés, les cibles qui le visaient remises à « aucune » |
@@ -209,8 +213,8 @@ cd choregraphie_editor && python main.py
 ## 4. Interface principale : les onglets
 
 Tout se passe dans une seule fenêtre. En haut, la barre **Fichier et export**
-(Nouveau, Ouvrir, Enregistrer, Enregistrer sous, format de page, Générer PDF),
-puis quatre onglets :
+(Nouveau, Ouvrir, Enregistrer, Enregistrer sous, format de page, Générer PDF,
+et la liste **Lexique**, toujours visible), puis quatre onglets :
 
 | Onglet | Raccourci | Contenu |
 |---|---|---|
@@ -221,8 +225,9 @@ puis quatre onglets :
 
 Les menus en haut de la fenêtre :
 
-- **Fichier** : nouveau, ouvrir, enregistrer, quitter ;
-- **Outils** : recharger `OptionsMouvements.csv` (`F5`), ouvrir `OptionsMouvements.csv` ;
+- **Fichier** : nouveau, ouvrir, enregistrer, exporter / ouvrir une archive (projet + lexique), quitter ;
+- **Outils** : recharger le lexique (`F5`), ouvrir le fichier du lexique, ouvrir le dossier des
+  lexiques, termes du projet absents du lexique ;
 - **Affichage** : changer d'onglet ;
 - **Aide** : **Raccourcis clavier** (`F1`), à propos.
 
@@ -324,7 +329,8 @@ L'onglet se divise en deux parties :
   - **Phrases d'armes** : la liste des phrases et leurs boutons.
 - **À droite**
   - la **description** de la phrase affichée, modifiable directement ;
-  - le bouton **Recharger le CSV** ;
+  - le bouton **Recharger le lexique** ;
+  - si besoin, le **bandeau des termes absents du lexique** ([section 14](#14-les-lexiques-listes-de-mouvements)) ;
   - les boutons des actions et la ligne **Colonnes** ;
   - le **tableau des actions**.
 
@@ -465,7 +471,7 @@ La liste complète s'affiche dans le logiciel avec **`F1`** (menu Aide › Racco
 | `Ctrl+1` … `Ctrl+4` | Onglet Projet / Combattants / Assistants / Chorégraphie |
 | `Ctrl+N` / `Ctrl+O` | Nouveau projet / Ouvrir |
 | `Ctrl+S` / `Ctrl+Maj+S` | Enregistrer / Enregistrer sous |
-| `F5` | Recharger `OptionsMouvements.csv` |
+| `F5` | Recharger le lexique |
 | `F1` | Liste des raccourcis |
 
 | Tableau des actions | |
@@ -505,14 +511,15 @@ La liste complète s'affiche dans le logiciel avec **`F1`** (menu Aide › Racco
 
 - `Ctrl+S` ou **Enregistrer** : sauvegarde dans le fichier courant.
 - `Ctrl+Maj+S` ou **Enregistrer sous** : choisir un nouvel emplacement.
-- `Ctrl+O` ou **Ouvrir** : ouvrir un fichier `.chore`.
+- `Ctrl+O` ou **Ouvrir** : ouvrir un fichier `.chore`, ou une archive `.zip` (voir
+  [section 15](#15-transmettre-un-projet--larchive-zip)).
 
 S'il reste des modifications non enregistrées, le logiciel propose de les enregistrer
 avant d'ouvrir un autre projet ou de quitter. Un astérisque `*` dans le titre de la
 fenêtre signale des modifications non enregistrées.
 
-> Si vous envoyez un fichier `.chore` créé avec un CSV personnalisé,
-> transmettez aussi votre `OptionsMouvements.csv`.
+> Pour envoyer un projet à quelqu'un, utilisez de préférence l'**archive zip**
+> (projet + lexique + PDF), voir [section 15](#15-transmettre-un-projet--larchive-zip).
 
 ### Exporter en PDF
 
@@ -534,21 +541,34 @@ fenêtre signale des modifications non enregistrées.
 
 ---
 
-## 14. Personnaliser les options de mouvements (CSV)
+## 14. Les lexiques (listes de mouvements)
 
-Les listes du tableau (Main, Zone, Déplacement) viennent du fichier
-`OptionsMouvements.csv`.
+Les listes du tableau (Main, Zone, Déplacement) viennent d'un **lexique** : un fichier CSV.
+Le logiciel est pensé pour être indépendant du vocabulaire : un lexique pour le sabre laser,
+un autre pour l'escrime artistique, un lexique propre à votre club... il suffit de changer
+de fichier.
 
-### Emplacement du fichier
+### Choisir le lexique
 
-| Système | Emplacement |
+La liste **Lexique**, en haut de la fenêtre, est toujours visible.
+Elle propose :
+
+- **OptionsMouvements (par défaut)** : le fichier `OptionsMouvements.csv` à côté du logiciel ;
+- tous les fichiers `.csv` du dossier **`Lexiques`** à côté du logiciel (le nom du fichier
+  sans `.csv` est le nom affiché). Le bouton **Dossier** ouvre ce dossier.
+
+![Choix du lexique](./Images/v3/v3_lexique_liste.png)
+
+| Système | Dossier du logiciel |
 |---|---|
-| Windows | À côté de `EditeurChore.exe` |
-| macOS / Linux | `choregraphie_editor/OptionsMouvements.csv` |
+| Windows | Le dossier de `EditeurChore.exe` |
+| macOS / Linux | Le dossier `choregraphie_editor/` |
 
-Le menu **Outils › Ouvrir OptionsMouvements.csv…** ouvre directement le fichier utilisé.
+Le logiciel se souvient du dernier lexique utilisé. Le lexique **n'est pas enregistré dans
+le fichier `.chore`** (le format reste celui de la V2) : c'est à la personne qui écrit de le
+transmettre, le plus simple étant l'archive zip ([section 15](#15-transmettre-un-projet--larchive-zip)).
 
-### Format du fichier
+### Format d'un lexique
 
 Ouvrez-le avec un éditeur de texte ou un tableur (Excel, LibreOffice Calc).
 Le séparateur est le **point-virgule** `;`.
@@ -569,25 +589,103 @@ Feinte;Balestra;Quarte
 Les colonnes sont indépendantes : une ligne peut ne remplir qu'une colonne.
 Une case vide est toujours proposée en haut des listes.
 
-### Prendre en compte les modifications sans redémarrer
+### Modifier un lexique sans redémarrer
 
-Enregistrez le CSV, puis dans le logiciel : **`F5`**, menu **Outils › Recharger
-OptionsMouvements.csv**, ou bouton **Recharger le CSV**. Les listes sont mises à jour
-immédiatement, sans perdre votre travail. Si le fichier est illisible, l'ancienne liste
-est conservée et un message l'explique.
+Menu **Outils › Ouvrir le fichier du lexique...**, modifiez, enregistrez, puis dans le
+logiciel : **`F5`**, menu **Outils › Recharger le lexique**, ou bouton **Recharger le lexique**.
+Les listes sont mises à jour immédiatement, sans perdre votre travail. Si le fichier est
+illisible, l'ancienne liste est conservée et un message l'explique.
 
-> Une valeur déjà saisie dans un projet mais absente du nouveau CSV n'est pas perdue :
-> elle reste affichée et enregistrée.
+### Termes du projet absents du lexique
+
+Un projet peut contenir des termes qui ne sont pas dans le lexique sélectionné : projet
+écrit avec un autre lexique, lexique modifié depuis, ou mauvais lexique choisi.
+**Ces termes ne sont jamais perdus** : ils restent affichés, enregistrés et imprimés.
+
+En arrivant sur le tableau, le logiciel les signale :
+
+- un **bandeau jaune** au-dessus du tableau indique combien de termes sont absents et
+  lesquels ;
+- les **cases concernées sont encadrées en rouge** et écrites en italique, pour éviter de
+  les modifier par erreur (le survol de la case l'explique) ;
+- une fenêtre s'ouvre automatiquement (une seule fois par projet et par lexique).
+
+![Bandeau et cases encadrées](./Images/v3/v3_lexique_bandeau.png)
+
+Dans la fenêtre **Termes absents du lexique** (aussi accessible par le bouton
+**Voir / ajouter au lexique...** du bandeau, ou le menu Outils), choisissez pour chaque terme :
+
+| Action | Effet |
+|---|---|
+| **Ajouter au lexique** | Le terme est ajouté **au lexique en cours**, dans la bonne colonne (Main, Zone ou Déplacement) |
+| **Remplacer par...** | Le terme est remplacé dans tout le projet par un terme du lexique (faute de frappe, autre orthographe) |
+| **Laisser tel quel** | Rien ne change, la case reste signalée |
+
+![Fenêtre des termes absents](./Images/v3/v3_lexique_termes.png)
+
+- **Mauvais lexique ?** Le bouton **Choisir un autre lexique** ferme la fenêtre sans rien
+  modifier et ouvre la liste des lexiques. La fenêtre réapparaît pour le nouveau lexique
+  s'il manque encore des termes.
+- **Plus tard** ferme la fenêtre ; le bandeau reste affiché.
+- Avant d'ajouter des termes, une **copie de sauvegarde** du lexique est faite
+  (`nom.csv.bak`). L'encodage et la mise en forme du fichier sont conservés
+  (il reste lisible par Excel / LibreOffice).
+- Si le lexique ne peut pas être modifié (dossier protégé), le logiciel propose d'enregistrer
+  une copie du lexique, avec les termes ajoutés, à un autre endroit.
 
 ---
 
-## 15. Compatibilité des fichiers
+## 15. Transmettre un projet : l'archive zip
+
+Le fichier `.chore` contient tout le texte de la chorégraphie : il suffit toujours à
+régénérer le PDF. Mais pour **voir le tableau avec les mêmes listes**, le destinataire a
+aussi besoin du lexique. L'archive zip regroupe tout dans un seul fichier.
+
+### Exporter une archive
+
+Menu **Fichier › Exporter une archive (projet + lexique)...** :
+
+![Contenu de l'archive](./Images/v3/v3_archive_export.png)
+
+L'archive contient :
+
+- le projet (`.chore`) ;
+- le lexique sélectionné (`.csv`, avec son nom de fichier) ;
+- **au choix, le PDF** de la chorégraphie, dans le format de page choisi.
+
+Exemple : envoi à un **juge**. Le juge peut ouvrir directement le **PDF**, qui reste la
+preuve de ce qui a été envoyé, ou ouvrir l'archive dans le logiciel pour consulter le
+tableau.
+
+Si le projet contient des termes absents du lexique, le logiciel le signale avant l'export
+(ils seront dans le projet, mais pas dans le lexique transmis) : pensez à les ajouter au
+lexique d'abord. C'est un zip classique : il s'ouvre aussi avec l'explorateur de fichiers.
+
+### Ouvrir une archive
+
+Menu **Fichier › Ouvrir une archive (projet + lexique)...**, ou **Ouvrir** en choisissant
+le fichier `.zip` :
+
+1. le lexique de l'archive est copié dans le dossier **`Lexiques`** et sélectionné :
+   - s'il existe déjà à l'identique, il est simplement réutilisé ;
+   - s'il existe un lexique du même nom avec un contenu différent, le logiciel demande :
+     **Remplacer** (copie de sauvegarde `.bak`), **Garder les deux** (le nouveau devient
+     « nom (2) ») ou **Ne pas importer le lexique** ;
+2. le projet est ouvert. Il n'est pas encore enregistré sur votre ordinateur :
+   utilisez **Enregistrer sous** pour le garder en `.chore`.
+
+Le PDF éventuel de l'archive n'est pas modifié : ouvrez le zip avec l'explorateur de
+fichiers pour le consulter.
+
+---
+
+## 16. Compatibilité des fichiers
 
 - Les fichiers `.chore` de la **V1** et de la **V2** s'ouvrent normalement en V3.
 - Un fichier enregistré en **V3** s'ouvre en V2. Seule nouveauté du format : la
   **couleur choisie** d'un combattant (balise `Couleur`), écrite seulement si une couleur
   est choisie. La V2 l'ignore et reprend les couleurs automatiques.
-- Les filtres d'affichage ne sont pas enregistrés dans le fichier.
+- Le lexique utilisé et les filtres d'affichage ne sont pas enregistrés dans le fichier.
 
 ---
 

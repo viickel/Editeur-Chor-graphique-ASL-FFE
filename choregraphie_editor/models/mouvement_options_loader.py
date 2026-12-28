@@ -73,8 +73,26 @@ class MouvementOptionsLoader:
         if base_dir is None:
             base_dir = self._default_base_dir()
 
+        self._base_dir = base_dir
         self._file_path = os.path.join(base_dir, OPTIONS_FILE_NAME)
         self._load_options()
+
+    @property
+    def base_dir(self) -> str:
+        """Dossier du logiciel (contient OptionsMouvements.csv et le dossier « Lexiques »)."""
+        return self._base_dir
+
+    def set_file(self, path: str) -> tuple:
+        """
+        Change de lexique (autre fichier CSV de même format).
+        En cas d'échec, le lexique actuel est conservé. Retourne (succès, message).
+        """
+        ancien = self._file_path
+        self._file_path = path
+        ok, msg = self.reload()
+        if not ok:
+            self._file_path = ancien
+        return ok, msg
 
     @staticmethod
     def _default_base_dir() -> str:

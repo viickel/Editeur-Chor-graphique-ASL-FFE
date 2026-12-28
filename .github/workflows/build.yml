@@ -33,11 +33,12 @@ jobs:
         working-directory: choregraphie_editor
         run: pyinstaller --noconfirm EditeurChoreASL.spec
 
-      - name: Copy editable CSV next to the executable
+      - name: Copy editable CSV and Lexiques folder next to the executable
         working-directory: choregraphie_editor
         shell: pwsh
         run: |
           Copy-Item OptionsMouvements.csv dist/EditeurChore/
+          Copy-Item -Recurse Lexiques dist/EditeurChore/Lexiques
           if (-not (Test-Path dist/EditeurChore/EditeurChore.exe)) { throw "EditeurChore.exe manquant" }
 
       - name: Check DLL dependencies

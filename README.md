@@ -25,7 +25,11 @@ Un exécutable est fourni **uniquement pour Windows**. Sous **macOS** et **Linux
 
     Affichage de plusieurs phrases : Ctrl + clic ou Maj + clic dans la liste pour afficher plusieurs phrases à la suite dans le tableau (bouton « Afficher toutes les phrases »).
 
-    Rechargement du CSV à chaud : menu Outils › Recharger OptionsMouvements.csv (F5) ou bouton « Recharger le CSV », sans fermer le logiciel.
+    Lexiques au choix : liste « Lexique » toujours visible en haut de la fenêtre (OptionsMouvements.csv + les CSV du dossier « Lexiques »), pour passer du sabre laser à l'escrime artistique ou au lexique de votre club. Rechargement à chaud (F5) sans fermer le logiciel.
+
+    Termes absents du lexique : signalés par un bandeau et des cases encadrées en rouge ; on peut les ajouter au lexique en cours, les remplacer par un terme existant, ou les laisser.
+
+    Archive zip (menu Fichier) : projet + lexique + PDF au choix en un seul fichier, par exemple pour un juge, qui peut lire le PDF ou ouvrir le tableau dans le logiciel.
 
     Filtre par combattant : un clic sur la carte colorée d'un combattant (nom + ID) n'affiche que ses colonnes ; un nouveau clic réaffiche tout le monde. Ctrl + clic pour afficher plusieurs combattants. Raccourcis Alt+1 … Alt+9, Alt+0 pour tout réafficher.
 
@@ -61,7 +65,7 @@ Vous souhaitez adapter les menus déroulants à vos besoins ? Rien de plus simpl
 
     macOS / Linux : modifiez choregraphie_editor/OptionsMouvements.csv.
 
-    Enregistrez, puis dans le logiciel : menu Outils › Recharger OptionsMouvements.csv (ou F5). Inutile de fermer le logiciel.
+    Enregistrez, puis dans le logiciel : menu Outils › Recharger le lexique (ou F5). Inutile de fermer le logiciel.
 
 # ⚠️ Note : Si vous partagez vos fichiers .chore avec d'autres personnes, assurez-vous de leur transmettre également votre fichier CSV personnalisé pour que les données correspondent.
 

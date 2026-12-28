@@ -23,7 +23,7 @@ from typing import List, Optional
 
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QSplitter, QListWidget, QGroupBox,
-    QPushButton, QLineEdit, QLabel, QMessageBox, QInputDialog, QAbstractItemView,
+    QPushButton, QLineEdit, QLabel, QMessageBox, QInputDialog, QAbstractItemView, QFrame,
 )
 from PyQt6.QtCore import Qt, pyqtSignal, QItemSelectionModel, QTimer, QEvent
 from PyQt6.QtGui import QShortcut, QKeySequence
@@ -33,12 +33,15 @@ from models.projet_choregraphique import ProjetChoregraphique
 from models.mouvement_options_loader import MouvementOptionsLoader
 from ui.fighter_legend import FighterLegend
 from ui.actions_table import ActionsTable
+from models.lexiques import find_unknown_terms
 
 
 class TabChoregraphie(QWidget):
     modified = pyqtSignal()
     reload_csv_requested = pyqtSignal()
     status_message = pyqtSignal(str)
+    lexique_review_requested = pyqtSignal()     # « Voir / ajouter au lexique... »
+    lexique_change_requested = pyqtSignal()     # « Changer de lexique »
 
     def __init__(self, options: MouvementOptionsLoader, parent=None):
         super().__init__(parent)
@@ -102,11 +105,33 @@ class TabChoregraphie(QWidget):
         self.edit_desc = QLineEdit()
         self.edit_desc.setPlaceholderText("Description de la phrase d'armes...")
         head.addWidget(self.edit_desc, stretch=1)
-        self.btn_reload_csv = QPushButton("Recharger le CSV")
+        self.btn_reload_csv = QPushButton("Recharger le lexique")
         self.btn_reload_csv.setToolTip(
-            "Relit OptionsMouvements.csv sans fermer le logiciel (F5)")
+            "Relit le fichier du lexique sans fermer le logiciel (F5)")
         head.addWidget(self.btn_reload_csv)
         rv.addLayout(head)
+
+        # Bandeau : termes du projet absents du lexique sélectionné
+        self._options = options
+        self.lexique_name = ""
+        self.banner = QFrame()
+        self.banner.setObjectName("lexiqueBanner")
+        self.banner.setStyleSheet(
+            "QFrame#lexiqueBanner { background-color: #fff3cd; border: 1px solid #e0a800;"
+            " border-radius: 4px; } QFrame#lexiqueBanner QLabel { color: #5c4400; }")
+        bl = QHBoxLayout(self.banner)
+        bl.setContentsMargins(8, 4, 8, 4)
+        self.lbl_banner = QLabel("")
+        self.lbl_banner.setWordWrap(True)
+        bl.addWidget(self.lbl_banner, stretch=1)
+        self.btn_banner_review = QPushButton("Voir / ajouter au lexique...")
+        self.btn_banner_change = QPushButton("Changer de lexique")
+        bl.addWidget(self.btn_banner_review)
+        bl.addWidget(self.btn_banner_change)
+        self.btn_banner_review.clicked.connect(self.lexique_review_requested.emit)
+        self.btn_banner_change.clicked.connect(self.lexique_change_requested.emit)
+        self.banner.hide()
+        rv.addWidget(self.banner)
 
         self.actions = ActionsTable(options)
         rv.addWidget(self.actions, stretch=1)
@@ -233,10 +258,28 @@ class TabChoregraphie(QWidget):
         self.legend.set_combattants(self._projet.liste_combattants)
         self.actions.set_context(self._projet)
         self._refresh_list(select if select is not None else self._selected_rows())
+        self.update_banner()
 
     def rebuild_table(self) -> None:
         """Après rechargement du CSV : reconstruit juste les listes déroulantes."""
         self.actions.rebuild()
+        self.update_banner()
+
+    # ----------------------------------------------------- termes inconnus
+    def unknown_terms(self) -> list:
+        return find_unknown_terms(self._projet, self._options) if self._projet else []
+
+    def update_banner(self) -> list:
+        """Affiche / masque le bandeau des termes absents du lexique. Retourne la liste."""
+        unknown = self.unknown_terms()
+        if unknown:
+            n = len(unknown)
+            apercu = ", ".join(f"« {t} »" for _, t, _ in unknown[:4]) + (" ..." if n > 4 else "")
+            self.lbl_banner.setText(
+                f"<b>{n} terme{'s' if n > 1 else ''} du projet absent{'s' if n > 1 else ''} "
+                f"du lexique « {self.lexique_name} »</b> (cases encadrées en rouge) : {apercu}")
+        self.banner.setVisible(bool(unknown))
+        return unknown
 
     # ------------------------------------------------------------- liste
     def _phrases(self) -> list:
@@ -323,6 +366,7 @@ class TabChoregraphie(QWidget):
             if it is not None:
                 it.setText(self._label(p))
         self._loading = False
+        self.update_banner()
         self.modified.emit()
 
     # ------------------------------------------------------------- CRUD

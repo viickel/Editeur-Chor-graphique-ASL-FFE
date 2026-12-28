@@ -51,6 +51,8 @@ FIELDS = [
 FIELD_LABELS = {f: label for f, label, _, _ in FIELDS}
 CIBLE_FIELDS = {"cible_main_droite_id", "cible_main_gauche_id"}
 AUCUNE = "(aucune)"
+UNKNOWN_ROLE = Qt.ItemDataRole.UserRole + 1   # case contenant un terme absent du lexique
+_UNKNOWN_COLOR = "#d32f2f"
 _ARROW_ZONE = 18          # largeur (px) de la zone « flèche » cliquable à droite des cases liste
 _UNDO_MAX = 200
 
@@ -66,6 +68,22 @@ class _CellDelegate(QStyledItemDelegate):
     # ---------------------------------------------------------------- dessin
     def paint(self, painter, option, index):
         super().paint(painter, option, index)
+        if index.data(UNKNOWN_ROLE):
+            # Terme absent du lexique : cadre rouge + coin rouge (évite une modification par erreur)
+            r = option.rect.adjusted(1, 1, -2, -2)
+            painter.save()
+            painter.setRenderHint(painter.RenderHint.Antialiasing)
+            pen = painter.pen()
+            pen.setColor(QColor(_UNKNOWN_COLOR))
+            pen.setWidth(2)
+            painter.setPen(pen)
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.drawRect(r)
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QColor(_UNKNOWN_COLOR))
+            painter.drawPolygon(QPolygonF([QPointF(r.left(), r.top()), QPointF(r.left() + 9, r.top()),
+                                           QPointF(r.left(), r.top() + 9)]))
+            painter.restore()
         cd = self._owner.col_def(index.column())
         if cd is None or cd["type"] == "text" or self._owner.action_at(index.row()) is None:
             return
@@ -488,6 +506,7 @@ class ActionsTable(QWidget):
                     "field": field,
                     "type": typ,
                     "options": lists.get(opts, []),
+                    "known": set(lists.get(opts, [])),
                     "color_index": self.color_index(c.id),
                 })
         self._col_index = {(cd["combattant_id"], cd["field"]): i
@@ -511,7 +530,23 @@ class ActionsTable(QWidget):
         if cd["type"] == "cible":
             item.setData(Qt.ItemDataRole.UserRole,
                          getattr(mouvement, cd["field"], 0) if mouvement else 0)
-        item.setToolTip(item.text() if len(item.text()) > 14 else "")
+        unknown = (cd["type"] == "combo" and bool(item.text().strip())
+                   and item.text().strip() not in cd["known"])
+        item.setData(UNKNOWN_ROLE, unknown)
+        if cd["type"] == "combo":
+            font = QFont(self.table.font())
+            font.setItalic(unknown)
+            item.setFont(font)
+        if unknown:
+            item.setToolTip(f"« {item.text()} » n'est pas dans le lexique actuel.\n"
+                            "Voir le bandeau au-dessus du tableau pour l'ajouter au lexique "
+                            "ou le remplacer.")
+        else:
+            item.setToolTip(item.text() if len(item.text()) > 14 else "")
+
+    def unknown_cell_count(self) -> int:
+        return sum(1 for r in range(self.table.rowCount()) for c in range(self.table.columnCount())
+                   if self.table.item(r, c) is not None and self.table.item(r, c).data(UNKNOWN_ROLE))
 
     def _add_row_for_action(self, action: Action, label: str) -> int:
         row = self.table.rowCount()

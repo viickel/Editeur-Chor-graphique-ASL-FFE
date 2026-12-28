@@ -106,7 +106,7 @@ copy OptionsMouvements.csv dist\EditeurChore\
 
 L'exécutable est `dist\EditeurChore\EditeurChore.exe`. Le fichier `OptionsMouvements.csv`
 placé à côté de l'exe peut être modifié puis rechargé sans fermer le logiciel
-(menu *Outils › Recharger OptionsMouvements.csv* ou **F5**).
+(menu *Outils › Recharger le lexique* ou **F5**). D'autres lexiques peuvent être déposés dans le dossier `Lexiques/` et choisis dans la liste « Lexique ».
 
 **macOS / Linux** : pas d'exécutable, utiliser `installer_macos.sh` / `installer_linux.sh`
 à la racine du dépôt (création d'un environnement virtuel Python + lanceur).
