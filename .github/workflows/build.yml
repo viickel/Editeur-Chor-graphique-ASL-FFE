@@ -96,12 +96,74 @@ jobs:
           python3 -m pip install --quiet -r choregraphie_editor/requirements.txt
           cd EditeurChore-macos-linux/choregraphie_editor
           QT_QPA_PLATFORM=offscreen timeout 90 python3 main.py --selftest
+          QT_QPA_PLATFORM=offscreen timeout 120 python3 "$GITHUB_WORKSPACE/.github/scripts/smoke_test.py" "$GITHUB_WORKSPACE/resultats-linux"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: EditeurChore-macos-linux
           path: EditeurChore-macos-linux/
+
+  # ---------------------------------------------------------------------------
+  # Test sur de vrais Mac GitHub (Apple Silicon et Intel), comme un utilisateur :
+  # paquet décompressé → installer_macos.sh → le logiciel démarre → test complet
+  # (onglets, tableau, filtre, .chore, PDF). Captures et PDF en artifact.
+  # ---------------------------------------------------------------------------
+  test-macos:
+    needs: package-macos-linux
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-latest        # Apple Silicon (M1 et suivants)
+            label: apple-silicon
+          - runner: macos-15-intel      # Intel
+            label: intel
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: repo
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: EditeurChore-macos-linux
+          path: EditeurChore-macos-linux
+
+      - name: Machine
+        run: |
+          sw_vers
+          uname -m
+          which python3 && python3 --version
+
+      - name: Installation (installer_macos.sh, comme un utilisateur)
+        working-directory: EditeurChore-macos-linux
+        run: |
+          chmod +x installer_*.sh
+          ./installer_macos.sh
+          test -x lancer_chore.sh
+          test -x Lancer_Editeur.command
+          venv/bin/python -c "import platform, PyQt6.QtCore as q; print('venv :', platform.machine(), 'Qt', q.QT_VERSION_STR)"
+
+      - name: Démarrage du logiciel
+        working-directory: EditeurChore-macos-linux/choregraphie_editor
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ../venv/bin/python main.py --selftest
+
+      - name: Test complet (onglets, tableau, filtre, .chore, PDF)
+        working-directory: EditeurChore-macos-linux/choregraphie_editor
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ../venv/bin/python "$GITHUB_WORKSPACE/repo/.github/scripts/smoke_test.py" "$GITHUB_WORKSPACE/resultats"
+
+      - name: Captures et PDF du test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-macos-${{ matrix.label }}
+          path: resultats/
 
   # ---------------------------------------------------------------------------
   # Publication : uniquement quand on pousse une étiquette « v… ».
@@ -111,7 +173,7 @@ jobs:
   # ---------------------------------------------------------------------------
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [ build-windows, package-macos-linux ]
+    needs: [ build-windows, package-macos-linux, test-macos ]
     runs-on: ubuntu-latest
     permissions:
       contents: write
