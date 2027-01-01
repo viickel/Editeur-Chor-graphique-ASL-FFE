@@ -14,6 +14,10 @@ Vous pouvez récupérer la dernière version stable de l'Éditeur Chorégraphiqu
 
 **[👉 Télécharger la version Windows](https://github.com/viickel/Editeur-Chor-graphique-ASL-FFE/releases/latest)**
 
+**Version de test V3 (pré-version, pour essayer les nouveautés) :**
+**[👉 Télécharger la V3 bêta 2](https://github.com/viickel/Editeur-Chor-graphique-ASL-FFE/releases/tag/v3.0-beta2)**
+La V2.1 reste la version officielle exigée par la FFE cette saison.
+
 Un exécutable est fourni **uniquement pour Windows**. Sous **macOS** et **Linux**, utilisez les scripts d'installation
 (`installer_macos.sh` / `installer_linux.sh`) qui créent un environnement Python et un lanceur.
 
