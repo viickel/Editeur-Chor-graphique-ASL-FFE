@@ -32,13 +32,16 @@ class TabProjet(QWidget):
 
         grid.addWidget(QLabel("Durée :"), 0, 2)
         self.edit_duree = QLineEdit()
-        self.edit_duree.setPlaceholderText("00m:00s")
+        self.edit_duree.setPlaceholderText("ex. : 210s")
+        self.edit_duree.setToolTip("Durée totale, en secondes (ex. 210s) ou en minutes (03m:30s).\n"
+                                   "Texte libre : les limites dépendent du règlement en vigueur.")
         self.edit_duree.setMaximumWidth(100)
         grid.addWidget(self.edit_duree, 0, 3)
 
         grid.addWidget(QLabel("Durée d'opposition :"), 0, 4)
         self.edit_duree_opposition = QLineEdit()
-        self.edit_duree_opposition.setPlaceholderText("00m:00s")
+        self.edit_duree_opposition.setPlaceholderText("ex. : 150s")
+        self.edit_duree_opposition.setToolTip("Temps d'opposition, en secondes (ex. 150s) ou en minutes (02m:30s).")
         self.edit_duree_opposition.setMaximumWidth(100)
         grid.addWidget(self.edit_duree_opposition, 0, 5)
 

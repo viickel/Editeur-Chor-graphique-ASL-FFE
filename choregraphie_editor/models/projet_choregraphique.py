@@ -31,7 +31,7 @@ class ProjetChoregraphique:
     nom_du_club : str
         Nom du club présentant la chorégraphie.
     categorie : str
-        Catégorie calculée automatiquement ("Kata", "Duel", "Bataille", "Ensemble").
+        Catégorie calculée automatiquement ("Solo", "Duel", "Bataille", "Ensemble").
     is_mouvement_ensemble : bool
         True si la catégorie est "Ensemble" (plus de 2 combattants en formation).
     liste_combattants : list[Combattant]
@@ -73,11 +73,11 @@ class ProjetChoregraphique:
         Retourne
         --------
         str
-            "Kata", "Duel", "Bataille", "Ensemble" ou un message par défaut.
+            "Solo", "Duel", "Bataille", "Ensemble" ou un message par défaut.
         """
         nb = len(self.liste_combattants)
         if nb == 1:
-            categorie = "Kata"
+            categorie = "Solo"   # appelé « Kata » avant la V3 (nom utilisé en artistique : Solo)
         elif nb == 2:
             categorie = "Duel"
         elif nb > 2 and not self.is_mouvement_ensemble:

@@ -8,6 +8,7 @@ Interface à onglets : Projet / Combattants / Assistants / Chorégraphie.
 Plus aucune fenêtre modale pour l'édition : tout se fait dans les onglets.
 """
 
+import hashlib
 import os
 import shutil
 import tempfile
@@ -16,7 +17,7 @@ from PyQt6.QtWidgets import (
     QApplication,
     QDialog, QCheckBox, QDialogButtonBox, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QLabel, QPushButton, QComboBox, QGroupBox, QMessageBox,
-    QFileDialog, QStatusBar, QFrame, QTabWidget
+    QFileDialog, QStatusBar, QFrame, QTabWidget, QLineEdit
 )
 from PyQt6.QtCore import Qt, pyqtSlot, pyqtSignal, QUrl, QSettings, QTimer
 from PyQt6.QtGui import QCloseEvent, QAction, QActionGroup, QDesktopServices
@@ -32,7 +33,7 @@ from ui.lexique_dialog import TermesInconnusDialog
 from ui import themes
 from models.lexiques import (
     list_lexiques, lexique_name, lexiques_dir, append_terms_to_csv, replace_term,
-    write_archive, read_archive, unique_path,
+    write_archive, read_archive, unique_path, archive_audio, extract_from_archive,
 )
 
 ARCHIVE_FILTER = "Archive projet + lexique (*.zip)"
@@ -44,9 +45,10 @@ class _ExportArchiveDialog(QDialog):
     """Contenu de l'archive à exporter : projet + lexique (+ PDF au choix)."""
 
     def __init__(self, chore_name: str, lexique_file: str, with_pdf: bool, page_size: str,
-                 formats: list, parent=None):
+                 formats: list, parent=None, audio_path: str = "", with_audio: bool = False):
         super().__init__(parent)
         self.setWindowTitle("Exporter une archive")
+        self.setMinimumWidth(520)
         self._chore, self._lexique = chore_name, lexique_file
         lay = QVBoxLayout(self)
         lay.addWidget(QLabel("<b>Contenu de l'archive (.zip) :</b>"))
@@ -65,20 +67,66 @@ class _ExportArchiveDialog(QDialog):
         row.addWidget(self.combo_format)
         row.addStretch()
         lay.addLayout(row)
+        # Bande son : fichier créé par les combattants eux-mêmes (MP3 ou WAV, dings compris)
+        row = QHBoxLayout()
+        self.chk_audio = QCheckBox("Inclure la bande son :")
+        self.chk_audio.setToolTip("Fichier MP3 ou WAV préparé par l'équipe (avec les dings de début et de fin).\n"
+                                  "Il est ajouté tel quel à l'archive, sans modification.")
+        row.addWidget(self.chk_audio)
+        self.edit_audio = QLineEdit(audio_path)
+        self.edit_audio.setPlaceholderText("Fichier MP3 ou WAV...")
+        row.addWidget(self.edit_audio, stretch=1)
+        btn_audio = QPushButton("Parcourir...")
+        btn_audio.clicked.connect(self._browse_audio)
+        row.addWidget(btn_audio)
+        lay.addLayout(row)
+        self.lbl_audio_warn = QLabel("")
+        self.lbl_audio_warn.setStyleSheet("color: #c0392b;")
+        lay.addWidget(self.lbl_audio_warn)
+        self.chk_audio.setChecked(with_audio and bool(audio_path))
+        self.chk_audio.toggled.connect(self._update)
+        self.edit_audio.textChanged.connect(self._update)
         btns = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         btns.button(QDialogButtonBox.StandardButton.Ok).setText("Choisir l'emplacement...")
         btns.button(QDialogButtonBox.StandardButton.Cancel).setText("Annuler")
         btns.accepted.connect(self.accept)
         btns.rejected.connect(self.reject)
         lay.addWidget(btns)
+        self._ok = btns.button(QDialogButtonBox.StandardButton.Ok)
         self.chk_pdf.toggled.connect(self._update)
         self._update()
+
+    def _browse_audio(self):
+        start = self.edit_audio.text() or ""
+        path, _ = QFileDialog.getOpenFileName(self, "Choisir la bande son", start,
+                                              "Bande son (*.mp3 *.wav);;Tous les fichiers (*)")
+        if path:
+            self.edit_audio.setText(path)
+            self.chk_audio.setChecked(True)
+
+    def audio_path(self) -> str:
+        """Chemin de la bande son à inclure, ou "" si l'option n'est pas cochée."""
+        return self.edit_audio.text().strip() if self.chk_audio.isChecked() else ""
 
     def _update(self, *_):
         self.combo_format.setEnabled(self.chk_pdf.isChecked())
         items = [f"{self._chore} (projet)", f"{self._lexique} (lexique)"]
         if self.chk_pdf.isChecked():
             items.append(f"{os.path.splitext(self._chore)[0]}.pdf (PDF)")
+        audio = self.audio_path()
+        warn = ""
+        if audio:
+            if not os.path.isfile(audio):
+                warn = "Fichier de bande son introuvable."
+            else:
+                size = os.path.getsize(audio) / 1e6
+                items.append(f"{os.path.basename(audio)} (bande son, {size:.1f} Mo)")
+                if not audio.lower().endswith((".mp3", ".wav")):
+                    warn = "Attention : le règlement demande en général un fichier MP3 ou WAV."
+        self.lbl_audio_warn.setText(warn)
+        self.lbl_audio_warn.setVisible(bool(warn))
+        if hasattr(self, "_ok"):
+            self._ok.setEnabled(not (audio and not os.path.isfile(audio)))
         self.lbl_content.setText("".join(f"&nbsp;&nbsp;- {i}<br>" for i in items))
 
 
@@ -806,14 +854,23 @@ class MainWindow(QMainWindow):
             base = self._current_projet.titre or "Projet"
             start = base + ".zip"
         formats = [self.combo_page_size.itemText(i) for i in range(self.combo_page_size.count())]
+        # Bande son : mémorisée par projet (chemin du .chore), jamais écrite dans le .chore
+        # (clé = empreinte du chemin : les \\ et : des chemins Windows ne vont pas dans une clé QSettings)
+        audio_key = ("bande_son/" + hashlib.sha1(os.path.abspath(self._current_file_path).encode("utf-8")).hexdigest()
+                     if self._current_file_path else "")
+        audio_saved = self._settings.value(audio_key, "", type=str) if audio_key else ""
         dlg = _ExportArchiveDialog(base + XmlSerializer.FILE_EXTENSION,
                                    os.path.basename(self._options.file_path),
                                    self._settings.value("archive_pdf", True, type=bool),
-                                   self.combo_page_size.currentText(), formats, self)
+                                   self.combo_page_size.currentText(), formats, self,
+                                   audio_path=audio_saved, with_audio=bool(audio_saved))
         if not self._exec_export_dialog(dlg):
             return
         with_pdf, page_size = dlg.chk_pdf.isChecked(), dlg.combo_format.currentText()
+        audio = dlg.audio_path()
         self._settings.setValue("archive_pdf", with_pdf)
+        if audio_key:
+            self._settings.setValue(audio_key, audio)
         zip_path, _ = QFileDialog.getSaveFileName(self, "Exporter une archive (projet + lexique)",
                                                   start, ARCHIVE_FILTER)
         if not zip_path:
@@ -831,13 +888,13 @@ class MainWindow(QMainWindow):
                     pdf = os.path.join(tmp, base + ".pdf")
                     PdfExporter.generate(self._current_projet, pdf, page_size)
                 write_archive(zip_path, base + XmlSerializer.FILE_EXTENSION, data,
-                              self._options.file_path, pdf)
+                              self._options.file_path, pdf, audio or None)
         except Exception as ex:
             QMessageBox.critical(self, "Erreur d'export", f"Impossible de créer l'archive :\n{ex}")
             return
         self._status_bar.showMessage(
             f"Archive créée : {os.path.basename(zip_path)} (projet + lexique « {self._lexique_name()} »"
-            f"{' + PDF' if with_pdf else ''})", 8000)
+            f"{' + PDF' if with_pdf else ''}{' + bande son' if audio else ''})", 8000)
 
     def _exec_export_dialog(self, dlg) -> bool:
         """Isolé pour les tests automatiques."""
@@ -878,7 +935,43 @@ class MainWindow(QMainWindow):
             "Utilisez « Enregistrer sous » pour garder le projet en .chore.", 10000)
         if warnings:
             QMessageBox.information(self, "Archive", "\n".join(warnings))
+        self._offer_audio(zip_path)
         self._maybe_warn_unknown()
+
+    def _offer_audio(self, zip_path: str) -> None:
+        """L'archive contient une bande son : proposer de l'enregistrer à côté (le logiciel ne la lit pas)."""
+        try:
+            audios = archive_audio(zip_path)
+        except Exception:
+            return
+        if not audios:
+            return
+        names = ", ".join(os.path.basename(a) for a in audios)
+        box = QMessageBox(self)
+        box.setWindowTitle("Bande son")
+        box.setText(f"L'archive contient la bande son : {names}.\n"
+                    "Le logiciel ne la lit pas ; vous pouvez l'enregistrer pour l'écouter.")
+        b_save = box.addButton("Enregistrer la bande son...", QMessageBox.ButtonRole.AcceptRole)
+        box.addButton("Plus tard", QMessageBox.ButtonRole.RejectRole)
+        if not self._exec_audio_box(box) or box.clickedButton() is not b_save:
+            return
+        folder = os.path.dirname(zip_path)
+        for member in audios:
+            name = os.path.basename(member)
+            dest, _ = QFileDialog.getSaveFileName(self, "Enregistrer la bande son",
+                                                  os.path.join(folder, name),
+                                                  f"Bande son (*{os.path.splitext(name)[1]})")
+            if dest:
+                try:
+                    extract_from_archive(zip_path, member, dest)
+                    self._status_bar.showMessage(f"Bande son enregistrée : {dest}", 8000)
+                except OSError as ex:
+                    QMessageBox.warning(self, "Bande son", f"Impossible d'enregistrer le fichier :\n{ex}")
+
+    def _exec_audio_box(self, box) -> bool:
+        """Isolé pour les tests automatiques."""
+        box.exec()
+        return True
 
     def _import_lexique(self, csv_name: str, csv_data: bytes):
         """Copie le lexique de l'archive dans le dossier « Lexiques ». Retourne son chemin, ou None."""

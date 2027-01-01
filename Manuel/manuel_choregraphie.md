@@ -35,7 +35,7 @@
 L'**Éditeur Chorégraphique ASL-FFE** est un logiciel destiné aux clubs de sabre laser ASL-FFE,
 mais il peut être adapté pour l'escrime artistique. Il permet de :
 
-- Rédiger et structurer des chorégraphies (Kata, Duel, Bataille, Ensemble)
+- Rédiger et structurer des chorégraphies (Solo, Duel, Bataille, Ensemble)
 - Décrire précisément les mouvements de chaque combattant, action par action
 - Sauvegarder les chorégraphies dans un fichier XML portable (format `.chore`)
 - Exporter la chorégraphie complète en PDF pour la soumettre aux juges ou l'imprimer
@@ -266,8 +266,10 @@ du thème. Le PDF, lui, ne change pas.
 2. Remplissez les informations générales :
    - **Titre** : nom de la chorégraphie ;
    - **Club** : nom du club ;
-   - **Durée** : au format `03m:45s`, ou en secondes (`250s`) ;
-   - **Durée d'opposition** : même format ;
+   - **Durée** : en secondes (`210s`, exemple affiché en grisé dans le champ) ou au format `03m:30s` ;
+   - **Durée d'opposition** : même format.
+     Ces champs restent en texte libre : le logiciel n'impose aucune limite, pour rester
+     utilisable si le règlement change. Vérifiez les durées demandées dans le règlement en vigueur ;
    - **Information** : texte libre (intrigue, musiques, informations à transmettre),
      avec mise en forme (voir ci-dessous).
 3. Ajoutez les combattants (onglet **Combattants**).
@@ -275,7 +277,7 @@ du thème. Le PDF, lui, ne change pas.
 
 | Nombre de combattants | Catégorie |
 |---|---|
-| 1 | Kata |
+| 1 | Solo (appelée « Kata » avant la V3) |
 | 2 | Duel |
 | 3 et plus | Bataille |
 | 3 et plus + case **Mouvement d'ensemble** cochée | Ensemble |
@@ -716,7 +718,11 @@ L'archive contient :
 
 - le projet (`.chore`) ;
 - le lexique sélectionné (`.csv`, avec son nom de fichier) ;
-- **au choix, le PDF** de la chorégraphie, dans le format de page choisi.
+- **au choix, le PDF** de la chorégraphie, dans le format de page choisi ;
+- **au choix, la bande son** (MP3 ou WAV) : cochez **Inclure la bande son** puis
+  **Parcourir...**. C'est le fichier préparé par l'équipe elle-même (avec les dings de
+  début et de fin) : il est ajouté tel quel, le logiciel ne le modifie pas. Le fichier choisi
+  est mémorisé pour ce projet (sur cet ordinateur uniquement, rien n'est écrit dans le `.chore`).
 
 Exemple : envoi à un **juge**. Le juge peut ouvrir directement le **PDF**, qui reste la
 preuve de ce qui a été envoyé, ou ouvrir l'archive dans le logiciel pour consulter le
@@ -740,7 +746,8 @@ le fichier `.zip` :
    utilisez **Enregistrer sous** pour le garder en `.chore`.
 
 Le PDF éventuel de l'archive n'est pas modifié : ouvrez le zip avec l'explorateur de
-fichiers pour le consulter.
+fichiers pour le consulter. Si l'archive contient une **bande son**, le logiciel propose
+de l'enregistrer sur l'ordinateur pour l'écouter (il ne la lit pas lui-même).
 
 ---
 

@@ -175,6 +175,8 @@ class XmlSerializer:
         projet.duree_opposition = _text(root, "DureeOposition", "00m:00s")  # Compat V1
         projet.nom_du_club = _text(root, "NomDuClub")
         projet.categorie = _text(root, "Categorie")
+        if projet.categorie == "Kata":          # ancien nom de la catégorie Solo
+            projet.categorie = "Solo"
         projet.is_mouvement_ensemble = _bool(root, "IsMouvementEnsemble", False)
 
         # --- Liste des combattants ---

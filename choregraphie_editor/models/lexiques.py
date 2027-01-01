@@ -171,17 +171,38 @@ def append_terms_to_csv(path: str, terms: Dict[str, List[str]], backup: bool = T
 # =============================================================================
 # Archive zip : projet (.chore) + lexique (.csv)
 # =============================================================================
+AUDIO_EXTENSIONS = (".mp3", ".wav")
+
+
 def write_archive(zip_path: str, chore_name: str, chore_bytes: bytes, lexique_path: str,
-                  pdf_path: Optional[str] = None) -> None:
+                  pdf_path: Optional[str] = None, audio_path: Optional[str] = None) -> None:
     """
     Crée l'archive : <projet>.chore + le CSV du lexique (nom de fichier d'origine)
-    + éventuellement le PDF (<projet>.pdf), preuve de ce qui a été envoyé.
+    + éventuellement le PDF (<projet>.pdf), preuve de ce qui a été envoyé,
+    + éventuellement la bande son (fichier fourni par les combattants, nom d'origine).
     """
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr(chore_name, chore_bytes)
         z.write(lexique_path, os.path.basename(lexique_path))
         if pdf_path:
             z.write(pdf_path, os.path.splitext(chore_name)[0] + ".pdf")
+        if audio_path:
+            # Déjà compressé (MP3) ou peu compressible (WAV) : stocké tel quel, plus rapide
+            z.write(audio_path, os.path.basename(audio_path), compress_type=zipfile.ZIP_STORED)
+
+
+def archive_audio(zip_path: str) -> List[str]:
+    """Noms (dans l'archive) des fichiers de bande son (.mp3, .wav)."""
+    with zipfile.ZipFile(zip_path) as z:
+        return [i.filename for i in z.infolist() if not i.is_dir()
+                and i.filename.lower().endswith(AUDIO_EXTENSIONS)
+                and "__MACOSX" not in i.filename and not os.path.basename(i.filename).startswith(".")]
+
+
+def extract_from_archive(zip_path: str, member: str, dest_path: str) -> None:
+    """Copie un fichier de l'archive vers dest_path (sans suivre les chemins internes)."""
+    with zipfile.ZipFile(zip_path) as z, z.open(member) as src, open(dest_path, "wb") as out:
+        shutil.copyfileobj(src, out)
 
 
 def read_archive(zip_path: str) -> Tuple[str, bytes, Optional[str], Optional[bytes], List[str]]:
