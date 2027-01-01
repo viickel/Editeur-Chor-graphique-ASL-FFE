@@ -152,7 +152,7 @@ def get_popup_colors() -> tuple:
     donc un texte blanc sur fond blanc en thème sombre.
     """
     if _is_dark_theme():
-        return "#16213e", "#e0e0e0"   # mêmes couleurs que les listes de dark.qss
+        return "#2d2e31", "#e3e3e3"   # mêmes couleurs que les listes de dark.qss
     return "#ffffff", "#222222"
 
 
