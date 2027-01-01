@@ -23,6 +23,9 @@ class Combattant:
         Numéro de licence FFE.
     capitaine : bool
         True si ce combattant est le capitaine de l'équipe.
+    couleur : str
+        Couleur choisie pour ce combattant (« #RRGGBB »), ou "" pour la
+        couleur automatique. Nouveauté V3 (ignorée par les versions précédentes).
     """
 
     def __init__(
@@ -32,6 +35,7 @@ class Combattant:
         prenom: str = "",
         numero_licence: str = "",
         capitaine: bool = False,
+        couleur: str = "",
     ):
         """
         Constructeur par défaut (nécessaire pour la désérialisation XML).
@@ -54,6 +58,7 @@ class Combattant:
         self.prenom: str = prenom
         self.numero_licence: str = numero_licence
         self.capitaine: bool = capitaine
+        self.couleur: str = couleur
 
     def __str__(self) -> str:
         """Affichage lisible dans les listes de l'interface."""

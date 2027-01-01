@@ -16,7 +16,10 @@ Structure du PDF généré :
   2. Une page (ou plus) par phrase d'armes avec tableau des actions coloré
 """
 
+from xml.sax.saxutils import escape as xml_escape
+
 from reportlab.lib.pagesizes import A4, A3, landscape, portrait
+from export.markdown_pdf import markdown_to_flowables
 from reportlab.lib.units import cm
 from reportlab.lib import colors
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -33,20 +36,9 @@ from models.action import Action
 from models.combattant import Combattant
 
 
-# ---------------------------------------------------------------------------
-# Palette de couleurs globale de l'application (identique à combattant_colors.py)
-# Utilisée aussi bien pour l'interface Qt que pour le PDF ReportLab.
-# ---------------------------------------------------------------------------
-PALETTE = [
-    {"name": "Bleu",   "bg": "#D6EAF8", "header": "#2E86C1", "text": "#1A5276"},
-    {"name": "Vert",   "bg": "#D5F5E3", "header": "#1E8449", "text": "#145A32"},
-    {"name": "Rouge",  "bg": "#FDEDEC", "header": "#CB4335", "text": "#7B241C"},
-    {"name": "Jaune",  "bg": "#FEF9E7", "header": "#B7950B", "text": "#7D6608"},
-    {"name": "Violet", "bg": "#F4ECF7", "header": "#7D3C98", "text": "#4A235A"},
-    {"name": "Orange", "bg": "#FDEBD0", "header": "#CA6F1E", "text": "#784212"},
-    {"name": "Cyan",   "bg": "#E8F8F5", "header": "#117A65", "text": "#0E6655"},
-    {"name": "Gris",   "bg": "#F2F3F4", "header": "#616A6B", "text": "#2C3E50"},
-]
+# Couleurs des combattants : mêmes que l'interface (automatiques ou choisies
+# dans l'onglet « Combattants »), variante claire car le PDF est imprimé.
+from ui.combattant_colors import color_keys, get_pdf_colors
 
 # Couleurs générales du document (non liées aux combattants)
 C_TITRE      = colors.HexColor("#1a1a1a")
@@ -59,9 +51,25 @@ C_PAIR       = colors.HexColor("#f8f9fa")
 SEUIL_ACTIONS = 8
 
 
-def _pal(index: int) -> dict:
-    """Retourne la palette du combattant à l'index donné (boucle si > 8)."""
-    return PALETTE[index % len(PALETTE)]
+def _pal(key) -> dict:
+    """Couleurs PDF (name, bg, header, text) d'une clé de couleur de combattant."""
+    return get_pdf_colors(key)
+
+
+# Style des cases du tableau des actions : retour à la ligne automatique
+# (sur les espaces ; un mot trop long pour la case est coupé).
+_CELL_STYLE = ParagraphStyle(
+    "cellule_action", fontName="Helvetica", fontSize=8, leading=9.5, splitLongWords=1,
+)
+_COMMENT_STYLE = ParagraphStyle(
+    "commentaire_cell", fontName="Helvetica", fontSize=7, leading=9, splitLongWords=1,
+)
+
+
+def _cell(text: str, style: ParagraphStyle = _CELL_STYLE) -> Paragraph:
+    """Case de tableau qui passe à la ligne au lieu de déborder sur la voisine."""
+    safe = xml_escape(text).replace("\n", "<br/>")
+    return Paragraph(safe, style)
 
 
 def _rc(hex_color: str) -> colors.HexColor:
@@ -102,8 +110,7 @@ class PdfExporter:
 
         # Construire le mapping ID combattant → index palette
         # Trié par ID pour garantir la cohérence avec l'interface Qt
-        sorted_ids = sorted(c.id for c in projet.liste_combattants)
-        color_map: dict[int, int] = {cid: i for i, cid in enumerate(sorted_ids)}
+        color_map: dict = color_keys(projet.liste_combattants)
 
         doc = SimpleDocTemplate(
             output_path,
@@ -149,12 +156,12 @@ class PdfExporter:
         # Titre
         story.append(Spacer(1, 0.3 * cm))
         story.append(Paragraph(
-            projet.titre or "Chorégraphie sans titre",
+            xml_escape(projet.titre or "Chorégraphie sans titre"),
             styles["titre_principal"]
         ))
         story.append(Spacer(1, 0.2 * cm))
         if projet.nom_du_club:
-            story.append(Paragraph(projet.nom_du_club, styles["sous_titre"]))
+            story.append(Paragraph(xml_escape(projet.nom_du_club), styles["sous_titre"]))
 
         story.append(HRFlowable(
             width="100%", thickness=2, color=C_BLEU_DOC,
@@ -189,10 +196,9 @@ class PdfExporter:
         if projet.intrigue:
             story.append(Spacer(1, 0.5 * cm))
             story.append(Paragraph("Information : Intrigue, musiques, etc.", styles["section_header"]))
-            story.append(Paragraph(
-                projet.intrigue.replace("\n", "<br/>"),
-                styles["corps"]
-            ))
+            # Texte Markdown (titres, gras, listes, tableaux...) — voir export/markdown_pdf.py
+            story.extend(markdown_to_flowables(
+                projet.intrigue, styles["corps"], C_BLEU_DOC, page_size[0] - 2.4 * cm))
 
         # Combattants — avec bandeau couleur
         if projet.liste_combattants:
@@ -244,7 +250,8 @@ class PdfExporter:
             ci = color_map.get(c.id, 0)
             p = _pal(ci)
             data.append([
-                f"● {p['name']}",     # Colonne couleur (pastille + nom couleur)
+                # Colonne couleur (pastille + nom) ; couleur personnalisée : case colorée seule
+                f"● {p['name']}" if p["name"] != "Personnalisée" else "",
                 c.prenom,
                 c.nom,
                 c.numero_licence or "—",
@@ -313,7 +320,7 @@ class PdfExporter:
 
         # Titre de la phrase
         story.append(Paragraph(
-            f"Phrase {phrase.numero} — {phrase.description_section}",
+            f"Phrase {phrase.numero} — {xml_escape(phrase.description_section)}",
             styles["titre_phrase"]
         ))
         story.append(Spacer(1, 0.2 * cm))
@@ -344,7 +351,7 @@ class PdfExporter:
             if seg_start + SEUIL_ACTIONS < len(ordered_actions):
                 story.append(PageBreak())
                 story.append(Paragraph(
-                    f"Phrase {phrase.numero} — {phrase.description_section} (suite)",
+                    f"Phrase {phrase.numero} — {xml_escape(phrase.description_section)} (suite)",
                     styles["titre_phrase"]
                 ))
                 story.append(cls._build_legend_row(
@@ -369,7 +376,7 @@ class PdfExporter:
         for c in combattants:
             ci = color_map.get(c.id, 0)
             p = _pal(ci)
-            label = f"ID {c.id} — {c.prenom} {c.nom}"
+            label = xml_escape(f"ID {c.id} — {c.prenom} {c.nom}")
             cells.append(Paragraph(
                 f"<b>{label}</b>",
                 ParagraphStyle(
@@ -494,7 +501,7 @@ class PdfExporter:
                             cible_p = _pal(cible_ci)
                             # Cellule avec fond coloré de la cible
                             cell = Paragraph(
-                                f"<b>{cible.prenom} {cible.nom}</b>",
+                                f"<b>{xml_escape(f'{cible.prenom} {cible.nom}')}</b>",
                                 ParagraphStyle(
                                     f"cible_{c.id}_{cible_id}",
                                     fontName="Helvetica-Bold",
@@ -511,24 +518,13 @@ class PdfExporter:
                             row_data.append("")
                     else:
                         val = str(raw) if raw and str(raw) not in ("0", "None") else ""
-                        # Pour le commentaire : utiliser un Paragraph pour le retour à la ligne
-                        if attr == "commentaire" and val.strip():
-                            cell = Paragraph(
-                                val.replace("\n", "<br/>"),
-                                ParagraphStyle(
-                                    "commentaire_cell",
-                                    fontName="Helvetica",
-                                    fontSize=7,
-                                    leading=9,
-                                    wordWrap="CJK",
-                                )
-                            )
-                            row_data.append(cell)
+                        # Paragraph : retour à la ligne dans la case (texte long)
+                        if val.strip():
+                            style = _COMMENT_STYLE if attr == "commentaire" else _CELL_STYLE
+                            row_data.append(_cell(val, style))
                             has_data = True
                         else:
-                            row_data.append(val)
-                            if val.strip():
-                                has_data = True
+                            row_data.append("")
 
                 # N'ajouter la ligne que si elle contient au moins une donnée
                 if has_data:

@@ -161,7 +161,7 @@ Valeur **dérivée**, calculée ainsi par l'éditeur :
 
 | Nombre de combattants | `IsMouvementEnsemble` | `Categorie` |
 |---|---|---|
-| 1 | indifférent | `Kata` (catégorie historique, antérieure au règlement 2025-2026) |
+| 1 | indifférent | `Solo` (V3 ; `Kata` dans les fichiers plus anciens, relu comme `Solo`) |
 | 2 | indifférent | `Duel` |
 | ≥ 3 | `false` | `Bataille` |
 | ≥ 3 | `true` | `Ensemble` |
@@ -344,7 +344,7 @@ Garder la faute (compatibilité maximale) ou la corriger. Si elle est corrigée,
 Aujourd'hui du texte libre (le manuel de l'éditeur mentionne même qu'on peut saisir `250s`). Proposition de forme normalisée : `^\d{2,}m:\d{2}s$` (ex. `03m:45s`), avec un lecteur qui accepte aussi `250s` et le normalise. Le schéma actuel reste volontairement permissif (`xs:string`) pour ne pas invalider des fichiers existants.
 
 ### 12.4 `Categorie`
-Valeur dérivée stockée. Proposition : la déclarer **non normative** (à recalculer), et limiter ses valeurs à `Kata`, `Duel`, `Bataille`, `Ensemble`. La valeur de repli `Non définie (...)` apparaît aujourd'hui dans les fichiers sans combattant.
+Valeur dérivée stockée. Proposition : la déclarer **non normative** (à recalculer), et limiter ses valeurs à `Solo` (anciennement `Kata`), `Duel`, `Bataille`, `Ensemble`. La valeur de repli `Non définie (...)` apparaît aujourd'hui dans les fichiers sans combattant.
 
 ### 12.5 Vocabulaire commun
 Les valeurs de mouvements sont du texte libre : deux clubs avec des CSV différents produisent des fichiers dont les valeurs ne se retrouvent pas dans les menus de l'autre. Pistes : publier un CSV officiel versionné par la fédération, ou documenter que le vocabulaire est propre à chaque utilisateur.

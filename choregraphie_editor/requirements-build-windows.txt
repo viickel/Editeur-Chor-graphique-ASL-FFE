@@ -1,0 +1,20 @@
+# ============================================================
+# Éditeur Chorégraphique ASL-FFE — V3
+# Versions FIGÉES pour compiler l'exécutable Windows (PyInstaller).
+#
+# Pourquoi figer PyQt6 en 6.7 ?
+#   À partir de Qt 6.12, Qt6Core.dll dépend de icuuc.dll et d'API WinRT
+#   fournies seulement par les versions récentes de Windows 10 / 11.
+#   Sur les autres PC, l'exe s'arrête au démarrage avec :
+#     ImportError: DLL load failed while importing QtWidgets
+#   Qt 6.7 n'a pas ces dépendances.
+#
+# Ne monter ces versions qu'après avoir testé l'exe sur un PC Windows « ordinaire ».
+# (Les installations macOS / Linux par venv ne sont pas concernées.)
+# ============================================================
+PyQt6==6.7.1
+PyQt6-Qt6==6.7.3
+PyQt6-sip>=13.6,<14
+reportlab>=4.0.0,<5
+pyinstaller==6.11.1
+pefile
