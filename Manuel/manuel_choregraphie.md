@@ -228,12 +228,26 @@ Les menus en haut de la fenêtre :
 - **Fichier** : nouveau, ouvrir, enregistrer, exporter / ouvrir une archive (projet + lexique), quitter ;
 - **Outils** : recharger le lexique (`F5`), ouvrir le fichier du lexique, ouvrir le dossier des
   lexiques, termes du projet absents du lexique ;
-- **Affichage** : changer d'onglet ;
+- **Affichage** : changer d'onglet, choisir le thème (clair, sombre, Tokyo Night) ;
 - **Aide** : **Raccourcis clavier** (`F1`), à propos.
 
-L'interface suit le thème clair ou sombre de votre système :
+### Thème de l'interface
 
-![Thème sombre](./Images/v3/v3_theme_sombre.png)
+Menu **Affichage › Thème** :
+
+| Thème | Description |
+|---|---|
+| **Comme le système** *(par défaut)* | Clair ou sombre selon le réglage de Windows / macOS / Linux, y compris s'il change pendant que le logiciel est ouvert |
+| **Clair** | Fond clair |
+| **Sombre (gris)** | Gris neutres |
+| **Tokyo Night** | Sombre, fonds indigo nuit et accents bleu / cyan (inspiré de la palette Tokyo Night) |
+
+Le choix est mémorisé par le logiciel (il n'est pas enregistré dans le fichier `.chore`).
+Les couleurs des combattants s'adaptent automatiquement au thème ; le PDF, lui, ne change pas.
+
+![Thème sombre (gris)](./Images/v3/v3_theme_sombre.png)
+
+![Thème Tokyo Night](./Images/v3/v3_theme_tokyo.png)
 
 ---
 

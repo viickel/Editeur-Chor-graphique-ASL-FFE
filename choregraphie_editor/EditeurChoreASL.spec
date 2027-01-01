@@ -21,6 +21,7 @@ a = Analysis(
         ('OptionsMouvements.csv', '.'),
         ('dark.qss', '.'),
         ('light.qss', '.'),
+        ('tokyo_night.qss', '.'),
     ],
     hiddenimports=[],
     hookspath=[],

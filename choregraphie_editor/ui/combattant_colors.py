@@ -133,14 +133,9 @@ PALETTE = [
 
 
 def _is_dark_theme() -> bool:
-    """
-    Détecte si l'application utilise actuellement le thème sombre.
-    Compatible avec le système de thèmes de main.py.
-    """
-    app = QApplication.instance()
-    if app is None:
-        return False
-    return app.styleHints().colorScheme() == Qt.ColorScheme.Dark
+    """Le thème appliqué est-il sombre (Sombre ou Tokyo Night) ? Voir ui/themes.py."""
+    from ui import themes
+    return themes.is_dark()
 
 
 def get_popup_colors() -> tuple:
@@ -151,9 +146,10 @@ def get_popup_colors() -> tuple:
     de la cellule (blanche en thème sombre). Un fond toujours blanc donnait
     donc un texte blanc sur fond blanc en thème sombre.
     """
-    if _is_dark_theme():
-        return "#2d2e31", "#e3e3e3"   # mêmes couleurs que les listes de dark.qss
-    return "#ffffff", "#222222"
+    from ui import themes
+    if not _is_dark_theme():
+        return themes.POPUP_COLORS["light"]
+    return themes.popup_colors()
 
 
 # ---------------------------------------------------------------------------

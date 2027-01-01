@@ -13,12 +13,13 @@ import shutil
 import tempfile
 
 from PyQt6.QtWidgets import (
+    QApplication,
     QDialog, QCheckBox, QDialogButtonBox, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QLabel, QPushButton, QComboBox, QGroupBox, QMessageBox,
     QFileDialog, QStatusBar, QFrame, QTabWidget
 )
 from PyQt6.QtCore import Qt, pyqtSlot, pyqtSignal, QUrl, QSettings, QTimer
-from PyQt6.QtGui import QCloseEvent, QAction, QDesktopServices
+from PyQt6.QtGui import QCloseEvent, QAction, QActionGroup, QDesktopServices
 
 from models.projet_choregraphique import ProjetChoregraphique
 from serialization.xml_serializer import XmlSerializer
@@ -28,6 +29,7 @@ from ui.tab_projet import TabProjet
 from ui.tab_participants import TabCombattants, TabAssistants
 from ui.tab_choregraphie import TabChoregraphie
 from ui.lexique_dialog import TermesInconnusDialog
+from ui import themes
 from models.lexiques import (
     list_lexiques, lexique_name, lexiques_dir, append_terms_to_csv, replace_term,
     write_archive, read_archive, unique_path,
@@ -282,6 +284,23 @@ class MainWindow(QMainWindow):
             act.triggered.connect(lambda _=False, i=i: self.tabs.setCurrentIndex(i))
             menu_affichage.addAction(act)
 
+        # Thème de l'interface (mémorisé par le logiciel)
+        menu_affichage.addSeparator()
+        menu_theme = menu_affichage.addMenu("Thème")
+        self._theme_group = QActionGroup(self)
+        self._theme_group.setExclusive(True)
+        self._theme_actions = {}
+        choix = themes.saved_choice()
+        for key, (label, _, _) in themes.THEMES.items():
+            act = QAction(label, self, checkable=True)
+            act.setChecked(key == choix)
+            act.triggered.connect(lambda _=False, k=key: self._on_theme_selected(k))
+            self._theme_group.addAction(act)
+            menu_theme.addAction(act)
+            self._theme_actions[key] = act
+            if key == "auto":
+                menu_theme.addSeparator()
+
         # Menu Aide
         menu_aide = menubar.addMenu("Aide")
         action_raccourcis = QAction("Raccourcis clavier", self)
@@ -308,6 +327,10 @@ class MainWindow(QMainWindow):
         self.tab_chore.reload_csv_requested.connect(self._on_reload_csv)
         self.tab_chore.status_message.connect(lambda m: self._status_bar.showMessage(m, 5000))
         self.tabs.currentChanged.connect(self._on_tab_changed)
+        try:
+            QApplication.instance().styleHints().colorSchemeChanged.connect(self._on_system_scheme_changed)
+        except AttributeError:
+            pass
         self.combo_lexique.about_to_show.connect(self._refresh_lexique_list)
         self.combo_lexique.currentIndexChanged.connect(self._on_lexique_selected)
         self.btn_lexiques_dir.clicked.connect(self._on_open_lexiques_dir)
@@ -582,6 +605,28 @@ class MainWindow(QMainWindow):
                 "Erreur PDF",
                 f"Erreur lors de la génération du PDF :\n{ex}",
             )
+
+    # =========================================================================
+    # THÈME
+    # =========================================================================
+
+    def _on_theme_selected(self, key: str) -> None:
+        app = QApplication.instance()
+        theme = themes.apply(app, key, save=True)
+        self._refresh_colors()
+        self._status_bar.showMessage(f"Thème : {themes.THEMES[key][0]}"
+                                     + (f" ({themes.THEMES[theme][0].lower()})" if key == "auto" else ""), 5000)
+
+    def _on_system_scheme_changed(self, *_):
+        """Le système passe en clair / sombre : suivi si le thème est « Comme le système »."""
+        if themes.saved_choice() == "auto":
+            themes.apply(QApplication.instance(), "auto")
+            self._refresh_colors()
+
+    def _refresh_colors(self) -> None:
+        """Redessine ce qui utilise les couleurs des combattants (elles dépendent du thème)."""
+        self.tab_combattants.refresh()
+        self.tab_chore.refresh_all()
 
     # =========================================================================
     # LEXIQUES
