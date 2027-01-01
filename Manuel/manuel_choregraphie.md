@@ -286,12 +286,15 @@ Le champ **Information** accepte la syntaxe **Markdown**, comme Obsidian ou GitH
 titres, gras, listes, tableaux... La mise en forme est reprise dans l'aperçu, dans le **PDF**
 (page de garde) et dans la **visionneuse** sur téléphone.
 
-![Texte et aperçu côte à côte](./Images/v3/v3_markdown.png)
+![Mode Direct : le texte se met en forme pendant la saisie](./Images/v3/v3_markdown.png)
 
-**Affichage** (boutons à droite, choix mémorisé) : **Écrire** (texte seul), **Les deux**
-(texte et aperçu côte à côte, l'aperçu se met à jour pendant la saisie) ou **Aperçu** (lecture).
-Pendant la saisie, le texte est déjà coloré : titres plus grands, gras en gras, listes en couleur ;
-les symboles Markdown restent visibles mais discrets.
+**Affichage** (boutons à droite, choix mémorisé) :
+
+- **Direct** (par défaut, comme Obsidian) : une seule zone, le texte se met en forme pendant
+  la saisie. Les symboles Markdown (`**`, `##`, `[...](...)`) sont masqués et ne réapparaissent
+  que sur la ligne où se trouve le curseur, pour pouvoir les modifier.
+- **Markdown** : tous les symboles restent visibles (en gris discret).
+- **Aperçu** : lecture seule, avec le rendu complet (tableaux, cases à cocher).
 
 **Sans connaître la syntaxe** : sélectionnez du texte puis utilisez les boutons
 (**Titre**, **G**, **I**, **S**, **Liste**, **1. Liste**, **Case**, **Citation**, **Lien**,

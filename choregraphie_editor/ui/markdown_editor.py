@@ -5,8 +5,10 @@
 - Zone d'écriture avec coloration en direct : titres plus grands, gras en gras,
   italique en italique, listes, liens, citations... (les symboles restent visibles
   mais discrets, comme dans Obsidian en mode édition).
-- Aperçu mis en forme (rendu Markdown intégré à Qt, aucune bibliothèque en plus).
-- Affichage : Écrire / Aperçu / Les deux (côte à côte), mémorisé par le logiciel.
+- Une seule zone, comme Obsidian : en mode « Direct », le texte est mis en forme et les
+  symboles Markdown (**, ##, [](...)) ne s'affichent que sur la ligne du curseur.
+- Affichage : Direct / Markdown (tous les symboles) / Aperçu (rendu complet, tableaux...),
+  mémorisé par le logiciel. Rendu Markdown intégré à Qt, aucune bibliothèque en plus.
 - Barre de boutons, clic droit « Mise en forme » et raccourcis (Ctrl+B, Ctrl+I, Ctrl+K).
 - Entrée dans une liste : la puce suivante est ajoutée automatiquement.
 
@@ -57,7 +59,7 @@ class MarkdownHighlighter(QSyntaxHighlighter):
     INLINE = [
         ("code", QRegularExpression(r"`[^`]+`")),
         ("bold", QRegularExpression(r"(\*\*|__)(?=\S)(.+?)(?<=\S)\1")),
-        ("italic", QRegularExpression(r"(?<![*\w])([*_])(?=\S)(.+?)(?<=\S)\1(?![*\w])")),
+        ("italic", QRegularExpression(r"(?<![*_\w])([*_])(?![*_\s])(.+?)(?<![*_\s])\1(?![*_\w])")),
         ("strike", QRegularExpression(r"~~(?=\S)(.+?)(?<=\S)~~")),
         ("link", QRegularExpression(r"\[([^\]]+)\]\(([^)\s]+)\)")),
     ]
@@ -88,6 +90,33 @@ class MarkdownHighlighter(QSyntaxHighlighter):
             f.setFontFamilies(["Consolas", "Menlo", "DejaVu Sans Mono", "monospace"])
         return f
 
+    # Mode « direct » (comme Obsidian) : les symboles Markdown sont masqués, sauf sur la ligne
+    # du curseur. Masqué = police minuscule et transparente : le caractère ne prend plus de place.
+    live = False
+    active_block = -1
+
+    def _hidden(self):
+        f = QTextCharFormat()
+        f.setFontPointSize(0.1)
+        f.setForeground(QColor(0, 0, 0, 0))
+        return f
+
+    def _marker(self, start, length, fmt=None):
+        """Symbole Markdown : masqué en mode direct (hors ligne du curseur), sinon discret."""
+        if length <= 0:
+            return
+        if self.live and self.currentBlock().blockNumber() != self.active_block:
+            self.setFormat(start, length, self._hidden())
+        else:
+            self.setFormat(start, length, fmt or self._fmt(self.colors["muted"]))
+
+    def _merge(self, start, length, fmt):
+        """Ajoute une mise en forme sans effacer la précédente (ex. gras dans un titre)."""
+        for i in range(start, start + length):
+            f = self.format(i)
+            f.merge(fmt)
+            self.setFormat(i, 1, f)
+
     def highlightBlock(self, text):
         c = self.colors
         base = self.document().defaultFont().pointSizeF() or 10
@@ -105,27 +134,30 @@ class MarkdownHighlighter(QSyntaxHighlighter):
             return
         self.setCurrentBlockState(0)
 
+        markers = []          # symboles à masquer / griser, appliqués en dernier
         m = self.HEADING.match(text)
         if m.hasMatch():
             level = len(m.captured(1))
             size = base + {1: 7, 2: 4, 3: 2}.get(level, 1)
             self.setFormat(0, len(text), self._fmt(c["heading"], bold=True, size=size))
-            self.setFormat(0, m.capturedLength(1), self._fmt(c["muted"], bold=True, size=size))
-            return
-        if self.HR.match(text).hasMatch():
+            markers.append((0, m.capturedStart(2), self._fmt(c["muted"], bold=True, size=size)))
+        elif self.HR.match(text).hasMatch():
             self.setFormat(0, len(text), muted)
             return
-        if self.QUOTE.match(text).hasMatch():
-            self.setFormat(0, len(text), self._fmt(c["muted"], italic=True))
-        if self.TABLE.match(text).hasMatch():
-            for i, ch in enumerate(text):
-                if ch in "|-:" and (ch == "|" or set(text.strip()) <= set("|-: ")):
-                    self.setFormat(i, 1, muted)
-        m = self.LIST.match(text)
-        if m.hasMatch():
-            self.setFormat(m.capturedStart(2), m.capturedLength(2), self._fmt(c["accent"], bold=True))
-            if m.capturedLength(3):
-                self.setFormat(m.capturedStart(3), m.capturedLength(3), self._fmt(c["accent"], bold=True))
+        else:
+            if self.QUOTE.match(text).hasMatch():
+                self.setFormat(0, len(text), self._fmt(c["muted"], italic=True))
+                q = re.match(r"^\s*>\s?", text)
+                markers.append((0, q.end(), None))
+            if self.TABLE.match(text).hasMatch():
+                for i, ch in enumerate(text):
+                    if ch in "|-:" and (ch == "|" or set(text.strip()) <= set("|-: ")):
+                        self.setFormat(i, 1, muted)
+            m = self.LIST.match(text)
+            if m.hasMatch():
+                self.setFormat(m.capturedStart(2), m.capturedLength(2), self._fmt(c["accent"], bold=True))
+                if m.capturedLength(3):
+                    self.setFormat(m.capturedStart(3), m.capturedLength(3), self._fmt(c["accent"], bold=True))
 
         for kind, rx in self.INLINE:
             it = rx.globalMatch(text)
@@ -133,19 +165,22 @@ class MarkdownHighlighter(QSyntaxHighlighter):
                 mm = it.next()
                 s, n = mm.capturedStart(), mm.capturedLength()
                 if kind == "code":
-                    self.setFormat(s, n, self._fmt(c["code"], mono=True))
+                    self._merge(s, n, self._fmt(c["code"], mono=True))
+                    markers += [(s, 1, None), (s + n - 1, 1, None)]
                 elif kind == "bold":
-                    self.setFormat(s, n, self._fmt(bold=True))
-                    self.setFormat(s, 2, muted); self.setFormat(s + n - 2, 2, muted)
+                    self._merge(s, n, self._fmt(bold=True))
+                    markers += [(s, 2, None), (s + n - 2, 2, None)]
                 elif kind == "italic":
-                    self.setFormat(s, n, self._fmt(italic=True))
-                    self.setFormat(s, 1, muted); self.setFormat(s + n - 1, 1, muted)
+                    self._merge(s, n, self._fmt(italic=True))
+                    markers += [(s, 1, None), (s + n - 1, 1, None)]
                 elif kind == "strike":
-                    self.setFormat(s, n, self._fmt(strike=True))
-                    self.setFormat(s, 2, muted); self.setFormat(s + n - 2, 2, muted)
+                    self._merge(s, n, self._fmt(strike=True))
+                    markers += [(s, 2, None), (s + n - 2, 2, None)]
                 elif kind == "link":
-                    self.setFormat(s, n, muted)
-                    self.setFormat(mm.capturedStart(1), mm.capturedLength(1), self._fmt(c["accent"], underline=True))
+                    self._merge(mm.capturedStart(1), mm.capturedLength(1), self._fmt(c["accent"], underline=True))
+                    markers += [(s, 1, None), (mm.capturedEnd(1), s + n - mm.capturedEnd(1), None)]
+        for start, length, fmt in markers:
+            self._marker(start, length, fmt)
 
 
 # ---------------------------------------------------------------------------
@@ -193,7 +228,8 @@ class _MarkdownTextEdit(QPlainTextEdit):
 # ---------------------------------------------------------------------------
 class MarkdownEditor(QWidget):
     textChanged = pyqtSignal()
-    MODES = (("write", "Écrire"), ("both", "Les deux"), ("preview", "Aperçu"))
+    MODES = (("live", "Direct"), ("source", "Markdown"), ("preview", "Aperçu"))
+    _OLD_MODES = {"both": "live", "write": "source"}
 
     def __init__(self, parent=None, colors=None):
         super().__init__(parent)
@@ -251,8 +287,10 @@ class MarkdownEditor(QWidget):
             b = QToolButton()
             b.setText(label)
             b.setCheckable(True)
-            b.setToolTip({"write": "Seulement le texte", "both": "Texte et aperçu côte à côte",
-                          "preview": "Seulement l'aperçu mis en forme"}[key])
+            b.setToolTip({"live": "Mise en forme en direct : les symboles Markdown n'apparaissent\n"
+                                  "que sur la ligne où se trouve le curseur (comme Obsidian)",
+                          "source": "Texte Markdown avec tous les symboles visibles",
+                          "preview": "Lecture : rendu complet (tableaux, cases à cocher...)"}[key])
             b.clicked.connect(lambda _=False, k=key: self.set_mode(k, save=True))
             self._mode_group.addButton(b)
             bar.addWidget(b)
@@ -278,6 +316,7 @@ class MarkdownEditor(QWidget):
         self._timer.setInterval(150)
         self._timer.timeout.connect(self._update_preview)
         self.edit.textChanged.connect(self._timer.start)
+        self.edit.cursorPositionChanged.connect(self._on_cursor_moved)
         self.edit.textChanged.connect(self.textChanged.emit)
 
         for seq, slot in (("Ctrl+B", lambda: self.wrap("**")), ("Ctrl+I", lambda: self.wrap("*")),
@@ -286,7 +325,7 @@ class MarkdownEditor(QWidget):
             sc.setContext(Qt.ShortcutContext.WidgetShortcut)
             sc.activated.connect(slot)
 
-        self.set_mode(QSettings("ASL-FFE", "EditeurChore").value("markdown_mode", "both", type=str))
+        self.set_mode(QSettings("ASL-FFE", "EditeurChore").value("markdown_mode", "live", type=str))
 
     @staticmethod
     def _sep():
@@ -314,20 +353,39 @@ class MarkdownEditor(QWidget):
         return next(k for k, b in self._mode_buttons.items() if b.isChecked())
 
     def set_mode(self, mode: str, save: bool = False) -> None:
+        mode = self._OLD_MODES.get(mode, mode)
         if mode not in self._mode_buttons:
-            mode = "both"
+            mode = "live"
         self._mode_buttons[mode].setChecked(True)
-        self.edit.setVisible(mode in ("write", "both"))
-        self.preview.setVisible(mode in ("preview", "both"))
+        self.edit.setVisible(mode != "preview")
+        self.preview.setVisible(mode == "preview")
         for b in self._buttons:
             b.setEnabled(mode != "preview")
-        if mode == "both" and min(self.split.sizes() or [0]) == 0:
-            self.split.setSizes([1, 1])
-        self._update_preview()
+        self.highlighter.live = mode == "live"
+        self.highlighter.active_block = self.edit.textCursor().blockNumber()
+        self.highlighter.rehighlight()
+        if mode == "preview":
+            self._update_preview()
         if save:
             QSettings("ASL-FFE", "EditeurChore").setValue("markdown_mode", mode)
 
+    def _on_cursor_moved(self) -> None:
+        """Mode direct : réafficher les symboles de la nouvelle ligne, masquer ceux de l'ancienne."""
+        h = self.highlighter
+        new = self.edit.textCursor().blockNumber()
+        if not h.live or new == h.active_block:
+            return
+        doc = self.edit.document()
+        old = h.active_block
+        h.active_block = new
+        for n in (old, new):
+            b = doc.findBlockByNumber(n)
+            if b.isValid():
+                h.rehighlightBlock(b)
+
     def _update_preview(self) -> None:
+        if self.mode() != "preview":
+            return
         bar = self.preview.verticalScrollBar()
         pos = bar.value()
         self.preview.setMarkdown(markdown_with_line_breaks(self.edit.toPlainText()))
