@@ -228,26 +228,33 @@ Les menus en haut de la fenêtre :
 - **Fichier** : nouveau, ouvrir, enregistrer, exporter / ouvrir une archive (projet + lexique), quitter ;
 - **Outils** : recharger le lexique (`F5`), ouvrir le fichier du lexique, ouvrir le dossier des
   lexiques, termes du projet absents du lexique ;
-- **Affichage** : changer d'onglet, choisir le thème (clair, sombre, Tokyo Night) ;
+- **Affichage** : changer d'onglet, choisir le thème (style et mode clair / sombre) ;
 - **Aide** : **Raccourcis clavier** (`F1`), à propos.
 
 ### Thème de l'interface
 
-Menu **Affichage › Thème** :
+Menu **Affichage › Thème**, en deux parties :
 
-| Thème | Description |
-|---|---|
-| **Comme le système** *(par défaut)* | Clair ou sombre selon le réglage de Windows / macOS / Linux, y compris s'il change pendant que le logiciel est ouvert |
-| **Clair** | Fond clair |
-| **Sombre (gris)** | Gris neutres |
-| **Tokyo Night** | Sombre, fonds indigo nuit et accents bleu / cyan (inspiré de la palette Tokyo Night) |
+- **Style** : l'apparence générale.
+
+  | Style | Inspiré de |
+  |---|---|
+  | **Classique** *(par défaut)* | L'apparence historique de l'éditeur |
+  | **Material 3** | Le système de design de Google (Android), en teinte bleue |
+  | **GitHub (Primer)** | L'interface de GitHub |
+  | **GNOME (Adwaita)** | Le bureau GNOME (Linux) |
+  | **KDE (Breeze)** | Le bureau KDE Plasma (Linux) |
+
+- **Mode** : **Comme le système** *(par défaut : suit le réglage clair / sombre de Windows,
+  macOS ou Linux, même s'il change pendant que le logiciel est ouvert)*, **Clair** ou **Sombre**.
 
 Le choix est mémorisé par le logiciel (il n'est pas enregistré dans le fichier `.chore`).
-Les couleurs des combattants s'adaptent automatiquement au thème ; le PDF, lui, ne change pas.
+En mode sombre, les cases des combattants prennent une légère teinte de leur couleur sur le fond
+du thème. Le PDF, lui, ne change pas.
 
-![Thème sombre (gris)](./Images/v3/v3_theme_sombre.png)
+![Styles Material 3, GitHub et GNOME, en clair et en sombre](./Images/v3/v3_themes_1.png)
 
-![Thème Tokyo Night](./Images/v3/v3_theme_tokyo.png)
+![Styles KDE et Classique, en clair et en sombre](./Images/v3/v3_themes_2.png)
 
 ---
 

@@ -284,22 +284,22 @@ class MainWindow(QMainWindow):
             act.triggered.connect(lambda _=False, i=i: self.tabs.setCurrentIndex(i))
             menu_affichage.addAction(act)
 
-        # Thème de l'interface (mémorisé par le logiciel)
+        # Thème de l'interface : style + mode clair / sombre (mémorisés par le logiciel)
         menu_affichage.addSeparator()
         menu_theme = menu_affichage.addMenu("Thème")
-        self._theme_group = QActionGroup(self)
-        self._theme_group.setExclusive(True)
+        style, mode = themes.saved_choice()
         self._theme_actions = {}
-        choix = themes.saved_choice()
-        for key, (label, _, _) in themes.THEMES.items():
-            act = QAction(label, self, checkable=True)
-            act.setChecked(key == choix)
-            act.triggered.connect(lambda _=False, k=key: self._on_theme_selected(k))
-            self._theme_group.addAction(act)
-            menu_theme.addAction(act)
-            self._theme_actions[key] = act
-            if key == "auto":
-                menu_theme.addSeparator()
+        for group_key, items, selected in (("style", themes.STYLES, style), ("mode", themes.MODES, mode)):
+            menu_theme.addSection("Style" if group_key == "style" else "Mode")
+            group = QActionGroup(self)
+            group.setExclusive(True)
+            for key, label in items.items():
+                act = QAction(label, self, checkable=True)
+                act.setChecked(key == selected)
+                act.triggered.connect(lambda _=False, g=group_key, k=key: self._on_theme_selected(g, k))
+                group.addAction(act)
+                menu_theme.addAction(act)
+                self._theme_actions[(group_key, key)] = act
 
         # Menu Aide
         menu_aide = menubar.addMenu("Aide")
@@ -610,17 +610,21 @@ class MainWindow(QMainWindow):
     # THÈME
     # =========================================================================
 
-    def _on_theme_selected(self, key: str) -> None:
-        app = QApplication.instance()
-        theme = themes.apply(app, key, save=True)
+    def _on_theme_selected(self, group: str, key: str) -> None:
+        style, mode = themes.saved_choice()
+        if group == "style":
+            style = key
+        else:
+            mode = key
+        _, real_mode = themes.apply(QApplication.instance(), style, mode, save=True)
         self._refresh_colors()
-        self._status_bar.showMessage(f"Thème : {themes.THEMES[key][0]}"
-                                     + (f" ({themes.THEMES[theme][0].lower()})" if key == "auto" else ""), 5000)
+        mode_txt = themes.MODES[mode] + (f" ({themes.MODES[real_mode].lower()})" if mode == "auto" else "")
+        self._status_bar.showMessage(f"Thème : {themes.STYLES[style]}, {mode_txt.lower()}", 5000)
 
     def _on_system_scheme_changed(self, *_):
         """Le système passe en clair / sombre : suivi si le thème est « Comme le système »."""
-        if themes.saved_choice() == "auto":
-            themes.apply(QApplication.instance(), "auto")
+        if themes.saved_choice()[1] == "auto":
+            themes.apply(QApplication.instance())
             self._refresh_colors()
 
     def _refresh_colors(self) -> None:

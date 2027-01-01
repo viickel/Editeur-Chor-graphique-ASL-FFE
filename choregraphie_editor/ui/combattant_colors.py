@@ -133,7 +133,7 @@ PALETTE = [
 
 
 def _is_dark_theme() -> bool:
-    """Le thème appliqué est-il sombre (Sombre ou Tokyo Night) ? Voir ui/themes.py."""
+    """Le thème appliqué est-il en mode sombre ? Voir ui/themes.py."""
     from ui import themes
     return themes.is_dark()
 
@@ -147,8 +147,6 @@ def get_popup_colors() -> tuple:
     donc un texte blanc sur fond blanc en thème sombre.
     """
     from ui import themes
-    if not _is_dark_theme():
-        return themes.POPUP_COLORS["light"]
     return themes.popup_colors()
 
 
@@ -254,9 +252,16 @@ def get_palette(key) -> dict:
 
 
 def get_bg(key) -> str:
-    """Couleur de fond adaptée au thème actif (clair → pastel, sombre → sombre saturé)."""
+    """
+    Couleur de fond adaptée au thème actif.
+    Clair : pastel. Sombre : une touche de la couleur du combattant sur le fond
+    du thème (gris, bleu nuit GitHub...), pour rester discret et cohérent.
+    """
     p = get_palette(key)
-    return p["dark_bg"] if _is_dark_theme() else p["light_bg"]
+    if not _is_dark_theme():
+        return p["light_bg"]
+    from ui import themes
+    return _hex(_mix(_rgb(themes.surface()), _rgb(p["dark_header"]), 0.20))
 
 
 def get_header(key) -> str:
