@@ -279,6 +279,10 @@ class MainWindow(QMainWindow):
         action_ouvrir.triggered.connect(self._on_open)
         menu_fichier.addAction(action_ouvrir)
 
+        # Fichiers récents (liste mise à jour à chaque ouverture du menu)
+        self.menu_recents = menu_fichier.addMenu("Ouvrir un fichier récent")
+        self.menu_recents.aboutToShow.connect(self._fill_recent_menu)
+
         menu_fichier.addSeparator()
 
         action_enregistrer = QAction("Enregistrer", self)
@@ -309,6 +313,11 @@ class MainWindow(QMainWindow):
 
         # Menu Outils
         menu_outils = menubar.addMenu("Outils")
+        action_search = QAction("Rechercher dans la chorégraphie...", self)
+        action_search.setShortcut("Ctrl+F")
+        action_search.triggered.connect(self._on_search)
+        menu_outils.addAction(action_search)
+        menu_outils.addSeparator()
         action_reload = QAction("Recharger le lexique", self)
         action_reload.setShortcut("F5")
         action_reload.triggered.connect(self._on_reload_csv)
@@ -534,9 +543,15 @@ class MainWindow(QMainWindow):
 
         if not file_path:
             return  # Annulé
+        self.open_path(file_path, confirmed=True)
+
+    def open_path(self, file_path: str, confirmed: bool = False) -> bool:
+        """Ouvre un projet .chore ou une archive .zip (menu Ouvrir, fichiers récents)."""
+        if not confirmed and not self._check_unsaved_changes():
+            return False
         if file_path.lower().endswith(".zip"):
             self._on_open_archive(file_path, confirmed=True)
-            return
+            return True
 
         try:
             self._current_projet = XmlSerializer.load(file_path)
@@ -545,13 +560,69 @@ class MainWindow(QMainWindow):
             self._refresh_ui()
             self._update_title()
             self._status_bar.showMessage(f"Projet chargé : {os.path.basename(file_path)}")
+            self._add_recent(file_path)
             self._maybe_warn_unknown()
+            return True
         except Exception as ex:
             QMessageBox.critical(
                 self,
                 "Erreur d'ouverture",
                 f"Impossible de charger le fichier :\n{ex}",
             )
+            return False
+
+    # ------------------------------------------------------------------
+    # Fichiers récents
+    # ------------------------------------------------------------------
+    RECENT_MAX = 10
+
+    def recent_files(self) -> list:
+        v = self._settings.value("recent_files", [])
+        if isinstance(v, str):          # QSettings rend une chaîne seule pour une liste d'un élément
+            v = [v]
+        return [x for x in (v or []) if x]
+
+    def _add_recent(self, path: str) -> None:
+        path = os.path.abspath(path)
+        key = os.path.normcase(path)
+        lst = [path] + [x for x in self.recent_files() if os.path.normcase(x) != key]
+        self._settings.setValue("recent_files", lst[:self.RECENT_MAX])
+
+    def _remove_recent(self, path: str) -> None:
+        self._settings.setValue("recent_files", [x for x in self.recent_files() if x != path])
+
+    def _fill_recent_menu(self) -> None:
+        m = self.menu_recents
+        m.clear()
+        lst = self.recent_files()
+        if not lst:
+            a = m.addAction("(aucun fichier récent)")
+            a.setEnabled(False)
+            return
+        for i, path in enumerate(lst):
+            name = os.path.basename(path)
+            exists = os.path.exists(path)
+            # « & » dans un nom de fichier doit être doublé (sinon Qt en fait un raccourci)
+            label = (f"&{i + 1}  " if i < 9 else "    ") + name.replace("&", "&&") \
+                + ("" if exists else "  (introuvable)")
+            a = m.addAction(label)
+            a.setToolTip(path)
+            a.setStatusTip(path)
+            a.triggered.connect(lambda _=False, p=path: self._open_recent(p))
+        m.setToolTipsVisible(True)
+        m.addSeparator()
+        m.addAction("Vider la liste").triggered.connect(lambda: self._settings.setValue("recent_files", []))
+
+    def _open_recent(self, path: str) -> None:
+        if not os.path.exists(path):
+            rep = QMessageBox.question(
+                self, "Fichier introuvable",
+                f"Le fichier n'existe plus à cet emplacement :\n{path}\n\n"
+                "Le retirer de la liste des fichiers récents ?")
+            if rep == QMessageBox.StandardButton.Yes:
+                self._remove_recent(path)
+            return
+        self.open_path(path)
 
     @pyqtSlot()
     def _on_save(self) -> None:
@@ -603,6 +674,7 @@ class MainWindow(QMainWindow):
             self._status_bar.showMessage(
                 f"Projet enregistré : {os.path.basename(self._current_file_path)}"
             )
+            self._add_recent(self._current_file_path)
             return True
         except Exception as ex:
             QMessageBox.critical(
@@ -836,6 +908,11 @@ class MainWindow(QMainWindow):
     # =========================================================================
 
     @pyqtSlot()
+    def _on_search(self) -> None:
+        """Ctrl+F : ouvre l'onglet Chorégraphie et sa barre de recherche."""
+        self.tabs.setCurrentWidget(self.tab_chore)
+        self.tab_chore.open_search()
+
     def _on_export_archive(self) -> None:
         self._collect_ui_data()
         unknown = self.tab_chore.unknown_terms()
@@ -935,6 +1012,7 @@ class MainWindow(QMainWindow):
             "Utilisez « Enregistrer sous » pour garder le projet en .chore.", 10000)
         if warnings:
             QMessageBox.information(self, "Archive", "\n".join(warnings))
+        self._add_recent(zip_path)
         self._offer_audio(zip_path)
         self._maybe_warn_unknown()
 
@@ -1035,6 +1113,12 @@ class MainWindow(QMainWindow):
                 ("Ctrl+Suppr", "Supprimer l'action courante"),
                 ("Alt+Haut / Alt+Bas", "Monter / descendre l'action"),
             ]),
+            ("Recherche", [
+                ("Ctrl+F", "Rechercher dans toute la chorégraphie"),
+                ("Entrée / F3", "Résultat suivant"),
+                ("Maj+Entrée / Maj+F3", "Résultat précédent"),
+                ("Échap", "Fermer la recherche"),
+            ]),
             ("Filtres", [
                 ("Alt+1 … Alt+9", "N'afficher que le 1er … 9e combattant (re-appui : tous)"),
                 ("Alt+Maj+1 … 9", "Ajouter / retirer ce combattant de l'affichage"),
@@ -1043,6 +1127,7 @@ class MainWindow(QMainWindow):
             ("Phrases d'armes", [
                 ("Alt+Page préc. / suiv.", "Phrase précédente / suivante"),
                 ("Ctrl+Maj+N", "Nouvelle phrase"),
+                ("Ctrl+D", "Dupliquer la ou les phrases sélectionnées"),
                 ("Ctrl+E", "Modifier la description de la phrase"),
                 ("F6", "Aller de la liste des phrases au tableau et inversement"),
                 ("Dans la liste : Suppr", "Supprimer la ou les phrases"),

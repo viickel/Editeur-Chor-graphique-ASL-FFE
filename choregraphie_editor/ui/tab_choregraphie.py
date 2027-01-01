@@ -19,6 +19,7 @@ Sélection dans la liste (Ctrl/Maj + clic pour en choisir plusieurs) :
   - plusieurs   → leurs actions à la suite, séparées par une ligne-titre.
 """
 
+import copy
 from typing import List, Optional
 
 from PyQt6.QtWidgets import (
@@ -75,7 +76,11 @@ class TabChoregraphie(QWidget):
         self.btn_add.setToolTip("Nouvelle phrase après la sélection (Ctrl+Maj+N)")
         self.btn_del = QPushButton("Supprimer")
         self.btn_del.setToolTip("Supprime la ou les phrases sélectionnées (Suppr dans la liste)")
+        self.btn_dup = QPushButton("Dupliquer")
+        self.btn_dup.setToolTip("Copie la ou les phrases sélectionnées, avec toutes leurs actions,\n"
+                                "juste après la sélection (Ctrl+D)")
         row1.addWidget(self.btn_add)
+        row1.addWidget(self.btn_dup)
         row1.addWidget(self.btn_del)
         bv.addLayout(row1)
         row2 = QHBoxLayout()
@@ -133,6 +138,33 @@ class TabChoregraphie(QWidget):
         self.banner.hide()
         rv.addWidget(self.banner)
 
+        # Barre de recherche (Ctrl+F), masquée par défaut
+        self.search_bar = QFrame()
+        self.search_bar.setObjectName("searchBar")
+        sl = QHBoxLayout(self.search_bar)
+        sl.setContentsMargins(0, 0, 0, 0)
+        sl.addWidget(QLabel("Rechercher :"))
+        self.edit_search = QLineEdit()
+        self.edit_search.setPlaceholderText("Mouvement, zone, commentaire, description de phrase...")
+        self.edit_search.setClearButtonEnabled(True)
+        self.edit_search.setToolTip("Cherche dans toute la chorégraphie (toutes les phrases),\n"
+                                    "sans tenir compte des majuscules ni des accents.\n"
+                                    "Entrée / F3 : suivant — Maj+Entrée / Maj+F3 : précédent — Échap : fermer")
+        sl.addWidget(self.edit_search, stretch=1)
+        self.lbl_search = QLabel("")
+        self.lbl_search.setMinimumWidth(110)
+        sl.addWidget(self.lbl_search)
+        self.btn_search_prev = QPushButton("Précédent")
+        self.btn_search_next = QPushButton("Suivant")
+        self.btn_search_close = QPushButton("Fermer")
+        for b in (self.btn_search_prev, self.btn_search_next, self.btn_search_close):
+            sl.addWidget(b)
+        self.search_bar.hide()
+        rv.addWidget(self.search_bar)
+        self._search_results: list = []
+        self._search_pos = -1
+        self._search_dirty = True
+
         self.actions = ActionsTable(options)
         rv.addWidget(self.actions, stretch=1)
         splitter.addWidget(right)
@@ -144,12 +176,20 @@ class TabChoregraphie(QWidget):
         self.list_phrases.itemSelectionChanged.connect(self._on_selection_changed)
         self.btn_add.clicked.connect(self._on_add)
         self.btn_del.clicked.connect(self._on_delete)
+        self.btn_dup.clicked.connect(self._on_duplicate)
         self.btn_up.clicked.connect(lambda: self._move(-1))
         self.btn_down.clicked.connect(lambda: self._move(+1))
         self.btn_show_all.clicked.connect(self.list_phrases.selectAll)
         self.edit_desc.textEdited.connect(self._on_desc_edited)
         self.btn_reload_csv.clicked.connect(self.reload_csv_requested.emit)
         self.actions.modified.connect(self._on_actions_modified)
+        self.actions.modified.connect(self._mark_search_dirty)
+        self.modified.connect(self._mark_search_dirty)
+        self.edit_search.textChanged.connect(self._on_search_text)
+        self.edit_search.installEventFilter(self)
+        self.btn_search_next.clicked.connect(lambda: self.search_step(+1))
+        self.btn_search_prev.clicked.connect(lambda: self.search_step(-1))
+        self.btn_search_close.clicked.connect(self.close_search)
         self.actions.status_message.connect(self.status_message.emit)
 
         # Filtres : légende <-> tableau
@@ -181,6 +221,9 @@ class TabChoregraphie(QWidget):
         sc("Alt+PgUp", lambda: self._step_phrase(-1))
         sc("Alt+PgDown", lambda: self._step_phrase(+1))
         sc("Ctrl+Shift+N", self._on_add)
+        sc("Ctrl+D", self._on_duplicate)
+        sc("F3", lambda: self.search_step(+1))
+        sc("Shift+F3", lambda: self.search_step(-1))
         sc("F6", self._toggle_focus)
         sc("Ctrl+E", self._focus_description)
 
@@ -228,6 +271,14 @@ class TabChoregraphie(QWidget):
             self.edit_desc.selectAll()
 
     def eventFilter(self, obj, event):
+        if obj is getattr(self, "edit_search", None) and event.type() == QEvent.Type.KeyPress:
+            if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+                shift = bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier)
+                self.search_step(-1 if shift else +1, keep_focus=True)
+                return True
+            if event.key() == Qt.Key.Key_Escape:
+                self.close_search()
+                return True
         if obj is self.list_phrases and event.type() == QEvent.Type.KeyPress:
             k, mods = event.key(), event.modifiers()
             alt = mods & Qt.KeyboardModifier.AltModifier
@@ -330,6 +381,7 @@ class TabChoregraphie(QWidget):
         rows, n = self._selected_rows(), self.list_phrases.count()
         single = len(rows) == 1
         self.btn_del.setEnabled(bool(rows))
+        self.btn_dup.setEnabled(bool(rows))
         self.btn_up.setEnabled(single and rows[0] > 0)
         self.btn_down.setEnabled(single and rows[0] < n - 1)
         self.btn_show_all.setEnabled(n > 1 and len(rows) < n)
@@ -388,6 +440,98 @@ class TabChoregraphie(QWidget):
         for i, p in enumerate(self._phrases()):
             p.numero = i + 1
         self._refresh_list([pos])
+        self.modified.emit()
+
+    # ------------------------------------------------------------ recherche
+    def open_search(self) -> None:
+        """Ctrl+F : affiche la barre de recherche (texte sélectionné pour retaper directement)."""
+        self.search_bar.show()
+        self.edit_search.setFocus()
+        self.edit_search.selectAll()
+        self._mark_search_dirty()
+        self._update_search_label()
+
+    def close_search(self) -> None:
+        self.search_bar.hide()
+        self.actions.table.setFocus()
+
+    def _mark_search_dirty(self, *_) -> None:
+        self._search_dirty = True
+
+    def _on_search_text(self, _text: str) -> None:
+        self._search_dirty = True
+        self._search_pos = -1
+        if self.edit_search.text().strip():
+            self.search_step(+1, keep_focus=True)
+        else:
+            self._search_results = []
+            self._update_search_label()
+
+    def _refresh_search(self) -> None:
+        if self._search_dirty:
+            self._search_results = self.actions.find_all(self.edit_search.text())
+            self._search_pos = min(self._search_pos, len(self._search_results) - 1)
+            self._search_dirty = False
+
+    def _update_search_label(self) -> None:
+        n = len(self._search_results)
+        if not self.edit_search.text().strip():
+            self.lbl_search.setText("")
+            self.edit_search.setStyleSheet("")
+        elif n == 0:
+            self.lbl_search.setText("Aucun résultat")
+            self.edit_search.setStyleSheet("QLineEdit { border: 1px solid #d32f2f; }")
+        else:
+            self.lbl_search.setText(f"{self._search_pos + 1} / {n}" if self._search_pos >= 0 else f"{n} résultat(s)")
+            self.edit_search.setStyleSheet("")
+        for b in (self.btn_search_prev, self.btn_search_next):
+            b.setEnabled(n > 0)
+
+    def search_step(self, delta: int, keep_focus: bool = False) -> None:
+        """Va au résultat suivant (+1) ou précédent (-1), en bouclant."""
+        if not self.search_bar.isVisible():
+            self.open_search()
+            return
+        self._refresh_search()
+        n = len(self._search_results)
+        if n == 0:
+            self._update_search_label()
+            return
+        self._search_pos = (self._search_pos + delta) % n if self._search_pos >= 0 else (0 if delta > 0 else n - 1)
+        self._update_search_label()
+        phrase, action, cid, field = self._search_results[self._search_pos]
+        idx = self._phrases().index(phrase)
+        if idx not in self._selected_rows():
+            self._refresh_list([idx])
+        if action is None:
+            start = self._fold_index(phrase.description_section, self.edit_search.text())
+            if self.current_phrase() is phrase and start >= 0:
+                self.edit_desc.setSelection(start, len(self.edit_search.text().strip()))
+            self.list_phrases.scrollToItem(self.list_phrases.item(idx))
+        else:
+            self.actions.locate(action, cid, field)
+        if keep_focus or self.edit_search.hasFocus():
+            self.edit_search.setFocus()
+
+    @staticmethod
+    def _fold_index(text: str, needle: str) -> int:
+        from ui.actions_table import _fold
+        return _fold(text).find(_fold(needle.strip()))
+
+    def _on_duplicate(self) -> None:
+        """Copie les phrases sélectionnées (actions et mouvements compris) après la sélection."""
+        sel = self._selected_phrases()
+        if not sel or self._projet is None:
+            return
+        pos = self._selected_rows()[-1] + 1
+        copies = []
+        for p in sel:
+            c = copy.deepcopy(p)
+            c.description_section = f"{p.description_section} (copie)"
+            copies.append(c)
+        self._phrases()[pos:pos] = copies
+        self._reassign_numbers()
+        self._refresh_list(list(range(pos, pos + len(copies))))
         self.modified.emit()
 
     def _on_delete(self) -> None:

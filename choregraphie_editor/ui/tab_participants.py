@@ -8,6 +8,7 @@ la dernière valeur valide est conservée et le champ est surligné.
 """
 
 from PyQt6.QtWidgets import (
+    QComboBox,
     QWidget, QHBoxLayout, QVBoxLayout, QFormLayout, QListWidget, QLineEdit,
     QCheckBox, QPushButton, QLabel, QGroupBox, QMessageBox, QToolButton, QMenu,
     QColorDialog,
@@ -332,7 +333,14 @@ class TabAssistants(_TabListeFiche):
         self.e_nom = self._text_field("nom", "Nom de famille...", True)
         self.e_prenom = self._text_field("prenom", "Prénom...", True)
         self.e_lic = self._text_field("numero_licence", "Numéro de licence FFE...")
-        self.e_role = self._text_field("role", "Ex: Narrateur, Figurant, Éclairagiste...")
+        # Rôle : liste de suggestions, mais on peut toujours écrire un rôle personnalisé
+        self.e_role = QComboBox()
+        self.e_role.setEditable(True)
+        self.e_role.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
+        self.e_role.lineEdit().setPlaceholderText("Choisir ou écrire un rôle...")
+        self.e_role.setToolTip("Choisissez un rôle dans la liste ou écrivez un rôle personnalisé\n"
+                               "(ex. Narrateur, Éclairagiste...).")
+        self.e_role.currentTextChanged.connect(self._role_changed)
         self.form.addRow("Nom * :", self.e_nom)
         self.form.addRow("Prénom * :", self.e_prenom)
         self.form.addRow("Licence :", self.e_lic)
@@ -342,13 +350,39 @@ class TabAssistants(_TabListeFiche):
         for e in (self.e_nom, self.e_prenom):
             e.setStyleSheet("")
         if a is None:
-            for e in (self.e_nom, self.e_prenom, self.e_lic, self.e_role):
+            for e in (self.e_nom, self.e_prenom, self.e_lic):
                 e.clear()
+            self._fill_roles("")
             return
         self.e_nom.setText(a.nom)
         self.e_prenom.setText(a.prenom)
         self.e_lic.setText(a.numero_licence)
-        self.e_role.setText(a.role)
+        self._fill_roles(a.role)
+
+    ROLES = ("Figurant", "Assistant plateau")
+
+    def _fill_roles(self, current: str) -> None:
+        """Suggestions : rôles usuels + rôles personnalisés déjà utilisés dans le projet."""
+        was = self._loading
+        self._loading = True
+        roles = list(self.ROLES)
+        for a in self._items():
+            r = (a.role or "").strip()
+            if r and r.casefold() not in (x.casefold() for x in roles):
+                roles.append(r)
+        self.e_role.clear()
+        self.e_role.addItems(roles)
+        self.e_role.setCurrentIndex(-1)
+        self.e_role.setEditText(current)
+        self._loading = was
+
+    def _role_changed(self, text: str) -> None:
+        if self._loading:
+            return
+        it = self.current_item()
+        if it is not None and it.role != text:
+            it.role = text
+            self._item_edited()
 
     def _new_item(self):
         return Assistant(nom="Nom", prenom="Prénom")

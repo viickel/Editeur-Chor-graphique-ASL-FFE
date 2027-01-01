@@ -367,7 +367,7 @@ Fonctionnement identique à l'onglet Combattants. Champs disponibles :
 | Nom | Oui | Nom de famille |
 | Prénom | Oui | Prénom |
 | Licence | Non | Numéro de licence FFE |
-| Rôle | Non | Fonction dans la chorégraphie (texte libre : assistant, figurant…) |
+| Rôle | Non | Fonction dans la chorégraphie : choisissez **Figurant** ou **Assistant plateau** dans la liste, ou écrivez un rôle personnalisé (Narrateur, Éclairagiste…). Les rôles personnalisés déjà utilisés dans le projet sont ensuite proposés dans la liste. |
 
 ---
 
@@ -414,6 +414,7 @@ Une **phrase d'armes** regroupe une séquence d'actions cohérentes
 | Bouton | Action | Clavier |
 |---|---|---|
 | **Ajouter** | Nouvelle phrase après la phrase sélectionnée | `Ctrl+Maj+N` |
+| **Dupliquer** | Copie la ou les phrases sélectionnées, avec toutes leurs actions, juste après la sélection (description suivie de « (copie) ») | `Ctrl+D` |
 | **Supprimer** | Supprime la ou les phrases sélectionnées (après confirmation) | `Suppr` dans la liste |
 | **Monter / Descendre** | Change l'ordre (numéros recalculés) | `Alt+Haut` / `Alt+Bas` dans la liste |
 | **Afficher toutes les phrases** | Sélectionne toutes les phrases | `Ctrl+A` dans la liste |
@@ -432,6 +433,21 @@ numérotées « phrase.action » (1.1, 1.2, 2.1…).
 ![Plusieurs phrases affichées](./Images/v3/v3_plusieurs_phrases.png)
 
 > La description ne se modifie que lorsqu'une seule phrase est sélectionnée.
+
+### Rechercher dans la chorégraphie
+
+`Ctrl+F` (ou menu **Outils › Rechercher dans la chorégraphie...**) affiche une barre
+de recherche au-dessus du tableau. La recherche porte sur **toute la chorégraphie** :
+descriptions des phrases et toutes les cases (mouvements, zones, cibles, déplacements,
+commentaires), y compris des combattants masqués par un filtre. Elle ne tient compte ni
+des majuscules ni des accents (« echarpe » trouve « Écharpe »).
+
+![Recherche dans la chorégraphie](./Images/v3/v3_recherche.png)
+
+- Le résultat est sélectionné dans le tableau (la bonne phrase s'affiche automatiquement) ;
+  le compteur indique sa position (ex. « 2 / 5 »).
+- `Entrée` ou `F3` : résultat suivant ; `Maj+Entrée` ou `Maj+F3` : précédent.
+- `Échap` ou **Fermer** : ferme la barre.
 
 ---
 
@@ -538,6 +554,7 @@ La liste complète s'affiche dans le logiciel avec **`F1`** (menu Aide › Racco
 | `Ctrl+1` … `Ctrl+4` | Onglet Projet / Combattants / Assistants / Chorégraphie |
 | `Ctrl+N` / `Ctrl+O` | Nouveau projet / Ouvrir |
 | `Ctrl+S` / `Ctrl+Maj+S` | Enregistrer / Enregistrer sous |
+| `Ctrl+F` | Rechercher dans la chorégraphie (`F3` / `Maj+F3` : suivant / précédent) |
 | `F5` | Recharger le lexique |
 | `F1` | Liste des raccourcis |
 
@@ -564,6 +581,7 @@ La liste complète s'affiche dans le logiciel avec **`F1`** (menu Aide › Racco
 |---|---|
 | `Alt+Page préc.` / `Alt+Page suiv.` | Phrase précédente / suivante |
 | `Ctrl+Maj+N` | Nouvelle phrase |
+| `Ctrl+D` | Dupliquer la ou les phrases sélectionnées |
 | `Ctrl+E` | Modifier la description de la phrase |
 | `F6` | Passer de la liste des phrases au tableau et inversement |
 | Dans la liste : `Suppr` | Supprimer la ou les phrases |
@@ -580,6 +598,9 @@ La liste complète s'affiche dans le logiciel avec **`F1`** (menu Aide › Racco
 - `Ctrl+Maj+S` ou **Enregistrer sous** : choisir un nouvel emplacement.
 - `Ctrl+O` ou **Ouvrir** : ouvrir un fichier `.chore`, ou une archive `.zip` (voir
   [section 15](#15-transmettre-un-projet--larchive-zip)).
+- **Fichier › Ouvrir un fichier récent** : les 10 derniers projets ou archives ouverts ou
+  enregistrés (`Alt+F`, puis le chiffre). Un fichier déplacé ou supprimé est signalé
+  « (introuvable) » et peut être retiré de la liste ; **Vider la liste** efface tout.
 
 S'il reste des modifications non enregistrées, le logiciel propose de les enregistrer
 avant d'ouvrir un autre projet ou de quitter. Un astérisque `*` dans le titre de la

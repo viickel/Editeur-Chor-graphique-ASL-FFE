@@ -49,6 +49,13 @@ FIELDS = [
     ("commentaire",          "Commentaire", "text",  None),
 ]
 FIELD_LABELS = {f: label for f, label, _, _ in FIELDS}
+
+
+def _fold(text: str) -> str:
+    """Minuscules et sans accents : « Écharpe » trouve « echarpe »."""
+    import unicodedata
+    t = unicodedata.normalize("NFD", str(text or "").casefold())
+    return "".join(ch for ch in t if not unicodedata.combining(ch))
 CIBLE_FIELDS = {"cible_main_droite_id", "cible_main_gauche_id"}
 AUCUNE = "(aucune)"
 UNKNOWN_ROLE = Qt.ItemDataRole.UserRole + 1   # case contenant un terme absent du lexique
@@ -543,6 +550,40 @@ class ActionsTable(QWidget):
                             "ou le remplacer.")
         else:
             item.setToolTip(item.text() if len(item.text()) > 14 else "")
+
+    # ========================================================== recherche
+    def find_all(self, text: str) -> list:
+        """
+        Cherche le texte (sans tenir compte des majuscules ni des accents) dans toute la
+        chorégraphie : descriptions des phrases et cases des actions, combattants masqués compris.
+        Retourne une liste de (phrase, action | None, combattant_id | None, champ).
+        """
+        needle = _fold(text.strip())
+        if not needle or self._projet is None:
+            return []
+        fields = [cd for cd in self._col_defs]
+        out = []
+        for phrase in self._projet.choregraphie_sections:
+            if needle in _fold(phrase.description_section):
+                out.append((phrase, None, None, "description"))
+            for action in phrase.liste_actions:
+                for cd in fields:
+                    m = action.get_mouvement_pour_combattant(cd["combattant_id"])
+                    if m is not None and needle in _fold(self._display(cd, m)):
+                        out.append((phrase, action, cd["combattant_id"], cd["field"]))
+        return out
+
+    def locate(self, action: Action, cid: int, field: str) -> bool:
+        """Place le curseur sur la case (action, combattant, champ) si l'action est affichée."""
+        row = next((r for r, (_, a) in enumerate(self._rows) if a is action), None)
+        col = self._col_index.get((cid, field))
+        if row is None or col is None:
+            return False
+        if self.table.isColumnHidden(col):
+            self.reset_filters()        # la case était masquée par un filtre
+        self.table.setCurrentCell(row, col)
+        self.table.scrollToItem(self.table.item(row, col))
+        return True
 
     def unknown_cell_count(self) -> int:
         return sum(1 for r in range(self.table.rowCount()) for c in range(self.table.columnCount())
