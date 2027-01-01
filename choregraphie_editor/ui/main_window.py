@@ -631,6 +631,7 @@ class MainWindow(QMainWindow):
         """Redessine ce qui utilise les couleurs des combattants (elles dépendent du thème)."""
         self.tab_combattants.refresh()
         self.tab_chore.refresh_all()
+        self.tab_projet.refresh_theme()
 
     # =========================================================================
     # LEXIQUES

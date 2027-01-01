@@ -1,11 +1,13 @@
 # -*- coding: utf-8 -*-
-"""Onglet « Projet » : titre, durées, club, catégorie, intrigue."""
+"""Onglet « Projet » : titre, durées, club, catégorie, intrigue (Markdown)."""
 
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QGridLayout, QLabel, QLineEdit, QTextEdit,
     QCheckBox, QGroupBox,
 )
 from PyQt6.QtCore import pyqtSignal
+from ui.markdown_editor import MarkdownEditor
+from ui import themes
 
 from models.projet_choregraphique import ProjetChoregraphique
 
@@ -56,10 +58,13 @@ class TabProjet(QWidget):
 
         box = QGroupBox("Information (intrigue, musiques ...)")
         v = QVBoxLayout(box)
-        self.edit_intrigue = QTextEdit()
+        self.edit_intrigue = MarkdownEditor(colors=themes.markdown_colors())
         self.edit_intrigue.setPlaceholderText(
             "Décrivez l'intrigue de la chorégraphie, les musiques et toutes les "
-            "informations pertinentes...")
+            "informations pertinentes...\n\n"
+            "Mise en forme possible (Markdown) : # Titre, **gras**, *italique*, - liste, "
+            "1. liste numérotée, > citation, [lien](https://...)\n"
+            "ou avec les boutons ci-dessus, le clic droit, Ctrl+B / Ctrl+I / Ctrl+K.")
         v.addWidget(self.edit_intrigue)
         layout.addWidget(box, stretch=1)
 
@@ -67,6 +72,10 @@ class TabProjet(QWidget):
             w.textChanged.connect(self._changed)
         self.edit_intrigue.textChanged.connect(self._changed)
         self.chk_mouvement_ensemble.toggled.connect(self._ensemble_toggled)
+
+    def refresh_theme(self) -> None:
+        """Le thème a changé : couleurs de la coloration Markdown."""
+        self.edit_intrigue.set_colors(themes.markdown_colors())
 
     def _changed(self, *_):
         if self._projet is not None and not self._loading:

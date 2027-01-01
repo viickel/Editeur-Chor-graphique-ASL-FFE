@@ -53,6 +53,13 @@ def main():
     app = QApplication(sys.argv)
     app.setApplicationName("Éditeur Chorégraphique ASL-FFE")
 
+    # Textes standards de Qt en français (menus clic droit : Couper, Copier, Coller...)
+    from PyQt6.QtCore import QTranslator, QLibraryInfo, QLocale
+    translator = QTranslator(app)
+    if translator.load(QLocale(QLocale.Language.French), "qtbase", "_",
+                       QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)):
+        app.installTranslator(translator)
+
     # Linux : évite le plantage GTK de « Ouvrir / Enregistrer sous »
     # quand les schémas GSettings de GTK sont absents (ex. NixOS).
     from ui.file_dialogs import configurer_boites_de_dialogue

@@ -19,6 +19,7 @@ Structure du PDF généré :
 from xml.sax.saxutils import escape as xml_escape
 
 from reportlab.lib.pagesizes import A4, A3, landscape, portrait
+from export.markdown_pdf import markdown_to_flowables
 from reportlab.lib.units import cm
 from reportlab.lib import colors
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -195,10 +196,9 @@ class PdfExporter:
         if projet.intrigue:
             story.append(Spacer(1, 0.5 * cm))
             story.append(Paragraph("Information : Intrigue, musiques, etc.", styles["section_header"]))
-            story.append(Paragraph(
-                xml_escape(projet.intrigue).replace("\n", "<br/>"),
-                styles["corps"]
-            ))
+            # Texte Markdown (titres, gras, listes, tableaux...) — voir export/markdown_pdf.py
+            story.extend(markdown_to_flowables(
+                projet.intrigue, styles["corps"], C_BLEU_DOC, page_size[0] - 2.4 * cm))
 
         # Combattants — avec bandeau couleur
         if projet.liste_combattants:

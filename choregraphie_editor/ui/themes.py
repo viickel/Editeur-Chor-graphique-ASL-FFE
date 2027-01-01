@@ -319,6 +319,17 @@ def surface() -> str:
     return PALETTES[(style, mode)]["base"]
 
 
+def markdown_colors() -> dict:
+    """Couleurs de la coloration Markdown (champ Information) pour le thème actif."""
+    style, mode = current()
+    if style == "classique":
+        from ui.markdown_editor import default_colors
+        return default_colors(mode == "dark")
+    p = PALETTES[(style, mode)]
+    return {"muted": p["muted"], "heading": p["text"], "accent": p["accent"],
+            "code": "#e0a45c" if p["dark"] else "#b3541e"}
+
+
 def popup_colors() -> tuple:
     """(fond, texte) des listes déroulantes ouvertes depuis le tableau."""
     style, mode = current()

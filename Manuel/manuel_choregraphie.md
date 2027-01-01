@@ -268,7 +268,8 @@ du thème. Le PDF, lui, ne change pas.
    - **Club** : nom du club ;
    - **Durée** : au format `03m:45s`, ou en secondes (`250s`) ;
    - **Durée d'opposition** : même format ;
-   - **Intrigue** : texte libre (scénario, musiques, informations à transmettre).
+   - **Information** : texte libre (intrigue, musiques, informations à transmettre),
+     avec mise en forme (voir ci-dessous).
 3. Ajoutez les combattants (onglet **Combattants**).
 4. La **catégorie** est calculée automatiquement :
 
@@ -278,6 +279,46 @@ du thème. Le PDF, lui, ne change pas.
 | 2 | Duel |
 | 3 et plus | Bataille |
 | 3 et plus + case **Mouvement d'ensemble** cochée | Ensemble |
+
+### Mettre en forme le texte « Information » (Markdown)
+
+Le champ **Information** accepte la syntaxe **Markdown**, comme Obsidian ou GitHub :
+titres, gras, listes, tableaux... La mise en forme est reprise dans l'aperçu, dans le **PDF**
+(page de garde) et dans la **visionneuse** sur téléphone.
+
+![Texte et aperçu côte à côte](./Images/v3/v3_markdown.png)
+
+**Affichage** (boutons à droite, choix mémorisé) : **Écrire** (texte seul), **Les deux**
+(texte et aperçu côte à côte, l'aperçu se met à jour pendant la saisie) ou **Aperçu** (lecture).
+Pendant la saisie, le texte est déjà coloré : titres plus grands, gras en gras, listes en couleur ;
+les symboles Markdown restent visibles mais discrets.
+
+**Sans connaître la syntaxe** : sélectionnez du texte puis utilisez les boutons
+(**Titre**, **G**, **I**, **S**, **Liste**, **1. Liste**, **Case**, **Citation**, **Lien**,
+**Tableau**, **Séparateur**), le **clic droit › Mise en forme**, ou les raccourcis
+`Ctrl+B` (gras), `Ctrl+I` (italique), `Ctrl+K` (lien). Un second clic retire la mise en forme.
+
+![Clic droit : Mise en forme](./Images/v3/v3_markdown_menu.png)
+
+| Vous tapez | Résultat |
+|---|---|
+| `# Titre`, `## Sous-titre`, `### Petit titre` | Titres |
+| `**gras**`, `*italique*`, `~~barré~~` | **gras**, *italique*, ~~barré~~ |
+| `- élément` | Liste à puces |
+| `1. élément` | Liste numérotée |
+| `- [ ] à faire`, `- [x] fait` | Cases à cocher |
+| `> texte` | Citation |
+| `[texte](https://...)` | Lien |
+| `---` | Ligne de séparation |
+| `\| A \| B \|` puis `\| --- \| --- \|` | Tableau |
+
+- Dans une liste, **Entrée** ajoute la puce suivante (Entrée sur une puce vide termine la liste),
+  **Tab** / **Maj+Tab** décale l'élément.
+- Un simple retour à la ligne reste un retour à la ligne : un texte écrit avant la V3,
+  sans Markdown, s'affiche et s'imprime comme avant.
+- Le texte est enregistré tel quel dans le fichier `.chore` : la V2 l'affiche sans mise en forme.
+
+![Rendu dans le PDF](./Images/v3/v3_markdown_pdf.png)
 
 ---
 

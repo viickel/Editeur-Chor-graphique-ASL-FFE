@@ -35,15 +35,15 @@ from PyQt6.QtCore import Qt
 PALETTE = [
     {
         "name":         "Bleu",
-        "light_bg":     "#D6EAF8",  # pastel bleu clair
-        "light_header": "#2E86C1",  # bleu soutenu
-        "light_text":   "#1A5276",  # bleu très foncé
-        "dark_bg":      "#0d2137",  # bleu nuit profond
-        "dark_header":  "#4a90d9",  # bleu laser
+        "light_bg":     "#DCE5F7",  # pastel bleu
+        "light_header": "#1F4FA3",  # bleu roi (plus foncé que le cyan)
+        "light_text":   "#142F66",  # bleu très foncé
+        "dark_bg":      "#101d38",  # bleu nuit profond
+        "dark_header":  "#5b8def",  # bleu vif
         "dark_text":    "#ffffff",
-        "pdf_bg":       "#D6EAF8",
-        "pdf_header":   "#2E86C1",
-        "pdf_text":     "#1A5276",
+        "pdf_bg":       "#DCE5F7",
+        "pdf_header":   "#1F4FA3",
+        "pdf_text":     "#142F66",
     },
     {
         "name":         "Vert",
@@ -107,15 +107,15 @@ PALETTE = [
     },
     {
         "name":         "Cyan",
-        "light_bg":     "#E8F8F5",
-        "light_header": "#117A65",
-        "light_text":   "#0E6655",
-        "dark_bg":      "#00201a",
-        "dark_header":  "#1abc9c",
+        "light_bg":     "#DDF6FC",  # pastel cyan (bien distinct du vert)
+        "light_header": "#0095B8",  # cyan franc
+        "light_text":   "#00566B",
+        "dark_bg":      "#00262e",
+        "dark_header":  "#22d3ee",  # cyan lumineux
         "dark_text":    "#ffffff",
-        "pdf_bg":       "#E8F8F5",
-        "pdf_header":   "#117A65",
-        "pdf_text":     "#0E6655",
+        "pdf_bg":       "#DDF6FC",
+        "pdf_header":   "#0095B8",
+        "pdf_text":     "#00566B",
     },
     {
         "name":         "Gris",
@@ -207,8 +207,15 @@ def luminance(hex_color: str) -> float:
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
 
+# Anciennes valeurs des teintes prédéfinies (projets enregistrés avant leur changement)
+_LEGACY_PRESETS = {"#2E86C1": "Bleu", "#117A65": "Cyan"}
+
+
 def _derive(base_hex: str) -> dict:
     """Construit les variantes clair / sombre / PDF à partir d'une couleur choisie."""
+    legacy = _LEGACY_PRESETS.get(base_hex.upper())
+    if legacy:
+        return next(p for p in PALETTE if p["name"] == legacy)
     for p in PALETTE:                                  # teinte prédéfinie : valeurs soignées
         if p["light_header"].upper() == base_hex.upper():
             return p
